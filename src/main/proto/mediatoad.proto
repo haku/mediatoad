@@ -149,6 +149,9 @@ enum ChooseMethod {
   // prefer to choose media that has not been played as many times,
   // but still some amount of randomness.
   LESS_PLAYED = 3;
+
+  // like LESS_PLAYED, but with with a non-linear weighting.
+  LESS_PLAYED_2 = 4;
 }
 message ChooseMediaRequest {
   // scope from which media is chosen.  if omitted then scope is all media.

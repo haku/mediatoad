@@ -794,6 +794,10 @@ public class DbSearchParserTest {
 		final List<String> actual = DbSearchParser.parseSearchForChoose("t=thing", null, ChooseMethod.LESS_PLAYED).execute(this.mediaDb, 1, 0);
 		assertThat(actual, hasSize(1));
 		assertThat(expectedIds, hasItem(actual.get(0)));
+
+		final List<String> actual_2 = DbSearchParser.parseSearchForChoose("t=thing", null, ChooseMethod.LESS_PLAYED_2).execute(this.mediaDb, 1, 0);
+		assertThat(actual_2, hasSize(1));
+		assertThat(expectedIds, hasItem(actual_2.get(0)));
 	}
 
 	@Test

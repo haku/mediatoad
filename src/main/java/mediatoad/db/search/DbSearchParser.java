@@ -223,19 +223,25 @@ public class DbSearchParser {
 		case RANDOM:
 			sql.append(" ORDER BY RANDOM()");
 			break;
+
 		case LESS_RECENT:
 			// if no last_played, default to 100 days.
 			sql.append(" ORDER BY ABS(RANDOM() % COALESCE("
 					+ "UNIXEPOCH()/86400 - last_played/86400000"
 					+ ", 100)) DESC, RANDOM()");
 			break;
+
 		case LESS_PLAYED:
+		case LESS_PLAYED_2:
+			final String power = method == ChooseMethod.LESS_PLAYED_2 ? "1.4" : "1";
+
 			final StringBuilder maxSql = new StringBuilder(_SQL_MEDIAFILES_SELECT_MAX_START_COUNT);
 			maxSql.append(_SQL_AND);
 			SqlFragments.appendWhereAuth(maxSql, authIds);
 			appendWhereTerms(maxSql, terms, authIds);
-			sql.append(" ORDER BY ABS(RANDOM() % ((" + maxSql + ") + 1 - COALESCE(start_count, 0))) DESC, RANDOM()");
+			sql.append(" ORDER BY ABS(RANDOM() % POWER((" + maxSql + ") + 1 - COALESCE(start_count, 0), " + power + ")) DESC, RANDOM()");
 			break;
+
 		default:
 			throw new IllegalArgumentException("Method not supported: " + method);
 		}
