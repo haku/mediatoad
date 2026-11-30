@@ -16,6 +16,7 @@ import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletResponse;
 
 import org.apache.commons.lang3.StringUtils;
+import org.eclipse.jetty.http.DateGenerator;
 
 public class MockHttpServletResponse implements HttpServletResponse {
 
@@ -110,7 +111,7 @@ public class MockHttpServletResponse implements HttpServletResponse {
 
 	@Override
 	public void setDateHeader (final String name, final long value) {
-		this.headers.put(name, String.valueOf(value));
+		this.headers.put(name, DateGenerator.formatDate(value));
 	}
 
 	@Override

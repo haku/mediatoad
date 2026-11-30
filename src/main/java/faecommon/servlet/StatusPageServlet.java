@@ -1,6 +1,6 @@
 package faecommon.servlet;
 
-import static faecommon.util.StringsCommon.escapeHtml;
+import static faecommon.util.StringsCommon.escapeHtmlWithNewlines;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -53,13 +53,13 @@ public abstract class StatusPageServlet extends HttpServlet {
 		w.print("<tr><th></th>");
 		for (final C c : columns) {
 			w.print("<th>");
-			w.print(escapeHtml(c));
+			w.print(escapeHtmlWithNewlines(c));
 			w.print("</th>");
 		}
 		w.println("</tr>");
 		for (final Entry<R, Map<C, V>> re : table.rowMap().entrySet()) {
 			w.print("<tr><td>");
-			w.print(escapeHtml(re.getKey()));
+			w.print(escapeHtmlWithNewlines(re.getKey()));
 			w.print("</td>");
 
 			for (final C c : columns) {
@@ -69,7 +69,7 @@ public abstract class StatusPageServlet extends HttpServlet {
 				}
 				else {
 					w.print("<td>");
-					w.print(escapeHtml(val));
+					w.print(escapeHtmlWithNewlines(val));
 					w.print("</td>");
 				}
 			}

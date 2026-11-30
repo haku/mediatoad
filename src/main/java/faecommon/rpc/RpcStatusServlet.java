@@ -61,7 +61,7 @@ public class RpcStatusServlet extends StatusPageServlet {
 	}
 
 	private static String timeSetHtml(final TimeSet ts) {
-		return ts.getFiveMin() + "<br>" + ts.getOneHour() + "<br>" + ts.getOneDay();
+		return ts.getFiveMin() + "\n" + ts.getOneHour() + "\n" + ts.getOneDay();
 	}
 
 }

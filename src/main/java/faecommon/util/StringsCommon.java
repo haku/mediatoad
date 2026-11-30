@@ -29,4 +29,8 @@ public class StringsCommon {
 		return StringEscapeUtils.escapeHtml4(String.valueOf(a));
 	}
 
+	public static String escapeHtmlWithNewlines(final Object a) {
+		return StringEscapeUtils.escapeHtml4(String.valueOf(a)).replace("\n", "<br>");
+	}
+
 }

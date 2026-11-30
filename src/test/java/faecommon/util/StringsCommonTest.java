@@ -4,8 +4,6 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-import faecommon.util.StringsCommon;
-
 public class StringsCommonTest {
 
 	@Test
@@ -28,6 +26,11 @@ public class StringsCommonTest {
 	@Test
 	public void itEscapesHtml() throws Exception {
 		assertEquals("&lt;a&gt;&lt;span&gt;&quot;&lt;script&gt;", StringsCommon.escapeHtml("<a><span>\"<script>"));
+	}
+
+	@Test
+	public void itEscapesHtmlWithNewlines() throws Exception {
+		assertEquals("1<br>2<br>3", StringsCommon.escapeHtmlWithNewlines("1\n2\n3"));
 	}
 
 }
