@@ -84,6 +84,7 @@ public class MediaDb {
 				+ ");");
 		executeSql("CREATE INDEX IF NOT EXISTS hashes_idx ON hashes (id);");
 
+		// size column is used to check freshness, as it would be very hard to change these values without changing the file size.
 		executeSql("CREATE TABLE IF NOT EXISTS infos ("
 				+ "file_id STRING NOT NULL PRIMARY KEY, "
 				+ "size INT NOT NULL, "

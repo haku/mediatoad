@@ -171,7 +171,7 @@ public class ItemServlet extends HttpServlet {
 			}
 		}
 
-		final String absolutePath = item.getFile().getAbsolutePath();
+		// TODO use StringBuilder
 		itemScope.details = item.getTitle();
 		if (item.getWidth() > 0 && item.getHeight() > 0) {
 			itemScope.details += "\n" + item.getWidth() + " × " + item.getHeight();
@@ -195,6 +195,7 @@ public class ItemServlet extends HttpServlet {
 			itemScope.details += "\n" + "MD5: " + fileData.getMd5();
 		}
 
+		final String absolutePath = item.getFile().getAbsolutePath();
 		itemScope.details += "\n" + absolutePath;
 		itemScope.details += "\n" + "created:  " + DATE_FORMAT.get().format(new Date(item.getCreatedMillis()));
 		itemScope.details += "\n" + "modified: " + DATE_FORMAT.get().format(new Date(item.getModifiedMillis()));
