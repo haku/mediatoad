@@ -417,6 +417,9 @@ public class MediaImplTest {
 		final Tag actualTag = actualAll.iterator().next();
 		assertEquals("foo00", actualTag.getTag());
 		assertEquals("bar00", actualTag.getCls());
+
+		verify(this.tagAutocompleter).changeTagCount("foo00", 1);
+		verify(this.tagAutocompleter).changeTagCount("existing", -1);
 	}
 
 	@Test

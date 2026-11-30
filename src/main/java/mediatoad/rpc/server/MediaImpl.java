@@ -503,6 +503,23 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 			return;
 		}
 
+		for (final TagChange change : request.getChangeList()) {
+			final int delta;
+			switch (change.getAction()) {
+			case ADD:
+				delta = 1;
+				break;
+			case REMOVE:
+				delta = -1;
+				break;
+			default:
+				throw new IllegalStateException();
+			}
+			for (final MediaTag t : change.getTagList()) {
+				this.tagAutocompleter.changeTagCount(t.getTag(), delta);
+			}
+		}
+
 		responseObserver.onNext(UpdateTagsReply.newBuilder().build());
 		responseObserver.onCompleted();
 
