@@ -33,13 +33,17 @@ import io.prometheus.metrics.core.metrics.Counter;
 import mediatoad.C;
 import mediatoad.auth.Permission;
 import mediatoad.auth.Users.User;
+import mediatoad.db.DbCache;
 import mediatoad.db.MediaDb;
 import mediatoad.db.Playback;
 import mediatoad.db.Tag;
+import mediatoad.db.TagAutocompleter;
+import mediatoad.db.TagFrequency;
 import mediatoad.db.WritableMediaDb;
 import mediatoad.db.search.DbSearchParser;
 import mediatoad.db.search.SortColumn;
 import mediatoad.db.search.SortColumn.SortOrder;
+import mediatoad.media.ContentGroup;
 import mediatoad.media.ContentItem;
 import mediatoad.media.ContentNode;
 import mediatoad.media.ContentTree;
@@ -58,6 +62,7 @@ import mediatoad.rpc.MediaToadProto.ListNodeRequest;
 import mediatoad.rpc.MediaToadProto.MediaItem;
 import mediatoad.rpc.MediaToadProto.MediaNode;
 import mediatoad.rpc.MediaToadProto.MediaTag;
+import mediatoad.rpc.MediaToadProto.MediaTag.Builder;
 import mediatoad.rpc.MediaToadProto.Range;
 import mediatoad.rpc.MediaToadProto.ReadMediaReply;
 import mediatoad.rpc.MediaToadProto.ReadMediaRequest;
@@ -65,11 +70,16 @@ import mediatoad.rpc.MediaToadProto.RecordPlaybackReply;
 import mediatoad.rpc.MediaToadProto.RecordPlaybackRequest;
 import mediatoad.rpc.MediaToadProto.SearchReply;
 import mediatoad.rpc.MediaToadProto.SearchRequest;
+import mediatoad.rpc.MediaToadProto.SearchTagsReply;
+import mediatoad.rpc.MediaToadProto.SearchTagsRequest;
 import mediatoad.rpc.MediaToadProto.SortBy;
 import mediatoad.rpc.MediaToadProto.SortDirection;
 import mediatoad.rpc.MediaToadProto.SortField;
 import mediatoad.rpc.MediaToadProto.TagAction;
+import mediatoad.rpc.MediaToadProto.TagAndCount;
 import mediatoad.rpc.MediaToadProto.TagChange;
+import mediatoad.rpc.MediaToadProto.TopTagsReply;
+import mediatoad.rpc.MediaToadProto.TopTagsRequest;
 import mediatoad.rpc.MediaToadProto.UpdateExcludedReply;
 import mediatoad.rpc.MediaToadProto.UpdateExcludedRequest;
 import mediatoad.rpc.MediaToadProto.UpdateTagsReply;
@@ -95,14 +105,18 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 
 	private final ContentTree contentTree;
 	private final MediaDb mediaDb;
+	private final DbCache dbCache;
+	private final TagAutocompleter tagAutocompleter;
 
 	private final Cache<String, Boolean> recentlyReportedPlaybacks = CacheBuilder.newBuilder()
 			.expireAfterWrite(Duration.ofMinutes(15)).build();
 
 	@SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "contentTree is supposed to be mutable state.")
-	public MediaImpl(final ContentTree contentTree, final MediaDb mediaDb) {
+	public MediaImpl(final ContentTree contentTree, final MediaDb mediaDb, final DbCache dbCache, final TagAutocompleter tagAutocompleter) {
 		this.contentTree = contentTree;
 		this.mediaDb = mediaDb;
+		this.dbCache = dbCache;
+		this.tagAutocompleter = tagAutocompleter;
 	}
 
 	@Override
@@ -152,12 +166,8 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 	@Override
 	public void listNode(final ListNodeRequest request, final StreamObserver<ListNodeReply> responseObserver) {
 		final User user = JwtInterceptor.USER_CONTEXT_KEY.get();
-
-		final ContentNode node = this.contentTree.getNode(request.getNodeId());
-		if (node == null || !node.isUserAuth(user)) {
-			responseObserver.onError(Status.NOT_FOUND.withDescription("Not found.").asRuntimeException());
-			return;
-		}
+		final ContentNode node = getNodeCheckingAuth(user, request.getNodeId(), responseObserver);
+		if (node == null) return;
 
 		final ListNodeReply.Builder reply = ListNodeReply.newBuilder();
 		reply.setNode(nodeToRpcNode(node));
@@ -535,12 +545,91 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 		responseObserver.onCompleted();
 	}
 
-	private ContentItem getItemCheckingAuth(final User user, final String id, final StreamObserver<?> responseObserver) {
-		return getItemCheckingAuth(user, id, responseObserver, null);
+	@Override
+	public void topTags(final TopTagsRequest request, final StreamObserver<TopTagsReply> responseObserver) {
+		final User user = JwtInterceptor.USER_CONTEXT_KEY.get();
+
+		final String pathPrefix;
+		if (request.hasNodeId()) {
+			final ContentNode node = getNodeCheckingAuth(user, request.getNodeId(), responseObserver);
+			if (node == null) return;
+
+			final File dir = node.getFile();
+			pathPrefix = dir != null ? dir.getAbsolutePath() : null;
+			if (pathPrefix == null && !ContentGroup.ROOT.getId().equals(node.getId())) {
+				responseObserver.onError(Status.INVALID_ARGUMENT.withDescription("Invalid node choice.").asRuntimeException());
+				return;
+			}
+		}
+		else {
+			pathPrefix = null;
+		}
+
+		final Set<BigInteger> authIds = this.contentTree.getAuthSet().authIdsForUser(user);
+		final List<TagFrequency> results;
+		try {
+			results = this.dbCache.dirTopTags(authIds, pathPrefix);
+		}
+		catch (final SQLException e) {
+			responseObserver.onError(Status.INTERNAL.withDescription("Failed to read tags from DB.").asRuntimeException());
+			return;
+		}
+
+		final TopTagsReply ret = TopTagsReply.newBuilder()
+				.addAllTag(tagFrequenciesToRpc(results))
+				.build();
+		responseObserver.onNext(ret);
+		responseObserver.onCompleted();
 	}
 
-	private ContentItem getItemCheckingAuth(final User user, final String id, final StreamObserver<?> responseObserver,  final Permission permission) {
-		return getItemCheckingAuth(user, id, () -> {
+	@Override
+	public void searchTags(final SearchTagsRequest request, final StreamObserver<SearchTagsReply> responseObserver) {
+		final List<TagFrequency> results;
+		switch (request.getMode()) {
+		default:
+		case TAG_STARTS_WITH:
+			results = this.tagAutocompleter.suggestTags(request.getQuery());
+			break;
+		case TAG_CONTAINS:
+			results = this.tagAutocompleter.suggestFragments(request.getQuery());
+			break;
+		}
+
+		final SearchTagsReply ret = SearchTagsReply.newBuilder()
+				.addAllTag(tagFrequenciesToRpc(results))
+				.build();
+		responseObserver.onNext(ret);
+		responseObserver.onCompleted();
+	}
+
+	private static List<TagAndCount> tagFrequenciesToRpc(final List<TagFrequency> tags) {
+		return tags.stream().map(t -> tagFrequencyToRpc(t)).collect(Collectors.toList());
+	}
+
+	private static TagAndCount tagFrequencyToRpc(final TagFrequency tag) {
+		final Builder builder = MediaTag.newBuilder().setTag(tag.getTag());
+		if (tag.getCls() != null) builder.setCls(tag.getCls());
+		return TagAndCount.newBuilder()
+				.setTag(builder.build())
+				.setCount(tag.getCount())
+				.build();
+	}
+
+	private ContentNode getNodeCheckingAuth(final User user, final String nodeId, final StreamObserver<?> responseObserver) {
+		final ContentNode node = this.contentTree.getNode(nodeId);
+		if (node == null || !node.isUserAuth(user)) {
+			responseObserver.onError(Status.NOT_FOUND.withDescription("Not found.").asRuntimeException());
+			return null;
+		}
+		return node;
+	}
+
+	private ContentItem getItemCheckingAuth(final User user, final String itemId, final StreamObserver<?> responseObserver) {
+		return getItemCheckingAuth(user, itemId, responseObserver, null);
+	}
+
+	private ContentItem getItemCheckingAuth(final User user, final String itemId, final StreamObserver<?> responseObserver,  final Permission permission) {
+		return getItemCheckingAuth(user, itemId, () -> {
 			responseObserver.onError(Status.NOT_FOUND.withDescription("Not found.").asRuntimeException());
 		}, permission, () -> {
 			responseObserver.onError(Status.PERMISSION_DENIED.withDescription("Not permitted.").asRuntimeException());

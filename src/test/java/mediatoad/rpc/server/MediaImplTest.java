@@ -23,6 +23,8 @@ import java.sql.SQLException;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
@@ -50,10 +52,13 @@ import mediatoad.auth.AuthList;
 import mediatoad.auth.FakeAuth;
 import mediatoad.auth.Permission;
 import mediatoad.auth.Users.User;
+import mediatoad.db.DbCache;
 import mediatoad.db.MediaDb;
 import mediatoad.db.MockMediaMetadataStore;
 import mediatoad.db.Playback;
 import mediatoad.db.Tag;
+import mediatoad.db.TagAutocompleter;
+import mediatoad.db.TagFrequency;
 import mediatoad.db.WritableMediaDb;
 import mediatoad.media.ContentItem;
 import mediatoad.media.ContentNode;
@@ -76,8 +81,14 @@ import mediatoad.rpc.MediaToadProto.RecordPlaybackReply;
 import mediatoad.rpc.MediaToadProto.RecordPlaybackRequest;
 import mediatoad.rpc.MediaToadProto.SearchReply;
 import mediatoad.rpc.MediaToadProto.SearchRequest;
+import mediatoad.rpc.MediaToadProto.SearchTagsReply;
+import mediatoad.rpc.MediaToadProto.SearchTagsRequest;
 import mediatoad.rpc.MediaToadProto.TagAction;
+import mediatoad.rpc.MediaToadProto.TagAndCount;
 import mediatoad.rpc.MediaToadProto.TagChange;
+import mediatoad.rpc.MediaToadProto.TagSearchMode;
+import mediatoad.rpc.MediaToadProto.TopTagsReply;
+import mediatoad.rpc.MediaToadProto.TopTagsRequest;
 import mediatoad.rpc.MediaToadProto.UpdateExcludedReply;
 import mediatoad.rpc.MediaToadProto.UpdateExcludedRequest;
 import mediatoad.rpc.MediaToadProto.UpdateTagsReply;
@@ -91,6 +102,9 @@ public class MediaImplTest {
 	private ContentTree contentTree;
 	private MediaDb mediaDb;
 	private WritableMediaDb writableMediaDb;
+	private DbCache dbCache;
+	private TagAutocompleter tagAutocompleter;
+
 	private MediaImpl undertest;
 	private MetricAssert metricAssert;
 
@@ -104,7 +118,9 @@ public class MediaImplTest {
 		this.mediaDb = mock(MediaDb.class);
 		this.writableMediaDb = mock(WritableMediaDb.class);
 		when(this.mediaDb.getWritable()).thenReturn(this.writableMediaDb);
-		this.undertest = new MediaImpl(this.contentTree, this.mediaDb);
+		this.dbCache = mock(DbCache.class);
+		this.tagAutocompleter = mock(TagAutocompleter.class);
+		this.undertest = new MediaImpl(this.contentTree, this.mediaDb, this.dbCache, this.tagAutocompleter);
 		this.metricAssert = new MetricAssert();
 
 		this.user = FakeAuth.user();
@@ -118,7 +134,7 @@ public class MediaImplTest {
 	private MockMediaMetadataStore setupFakeDb() throws SQLException {
 		final MockMediaMetadataStore mockMediaMetadataStore = MockMediaMetadataStore.withMockExSvc(this.tmp);
 		this.mediaDb = mockMediaMetadataStore.getMediaDb();
-		this.undertest = new MediaImpl(this.contentTree, this.mediaDb);
+		this.undertest = new MediaImpl(this.contentTree, this.mediaDb, this.dbCache, this.tagAutocompleter);
 		return mockMediaMetadataStore;
 	}
 
@@ -441,6 +457,75 @@ public class MediaImplTest {
 
 		assertEquals(true, this.mediaDb.getPlayback(id1).isExcluded());
 		assertEquals(false, this.mediaDb.getPlayback(id2).isExcluded());
+	}
+
+	@Test
+	public void itServesTopTags() throws Exception {
+		when(this.dbCache.dirTopTags(this.contentTree.getAuthSet().authIdsForUser(this.user), null))
+				.thenReturn(List.of(new TagFrequency("foo", 123)));
+
+		final ContentNode node = mockNode("bar");
+		when(node.getFile()).thenReturn(new File("/bar"));
+		when(this.dbCache.dirTopTags(this.contentTree.getAuthSet().authIdsForUser(this.user), "/bar"))
+		.thenReturn(List.of(new TagFrequency("bar", 456)));
+
+		final Map<TopTagsRequest, TopTagsReply> params = Map.of(
+				TopTagsRequest.newBuilder().build(),
+				TopTagsReply.newBuilder()
+						.addTag(TagAndCount.newBuilder()
+								.setTag(MediaTag.newBuilder().setTag("foo").build())
+								.setCount(123)
+								.build())
+						.build(),
+				TopTagsRequest.newBuilder().setNodeId("bar").build(),
+				TopTagsReply.newBuilder()
+						.addTag(TagAndCount.newBuilder()
+								.setTag(MediaTag.newBuilder().setTag("bar").build())
+								.setCount(456)
+								.build())
+						.build());
+
+		for (final Entry<TopTagsRequest, TopTagsReply> p : params.entrySet()) {
+			final StreamObserver<TopTagsReply> respObs = mock(StreamObserver.class);
+			this.ctxWithUser.run(() -> this.undertest.topTags(p.getKey(), respObs));
+			verify(respObs).onNext(p.getValue());
+			verify(respObs).onCompleted();
+		}
+	}
+
+	@Test
+	public void itSearchesTags() throws Exception {
+		when(this.tagAutocompleter.suggestTags("fo")).thenReturn(List.of(new TagFrequency("foobar", 123)));
+		when(this.tagAutocompleter.suggestFragments("ob")).thenReturn(List.of(new TagFrequency("foobar", 456)));
+
+		final Map<SearchTagsRequest, SearchTagsReply> params = Map.of(
+				SearchTagsRequest.newBuilder()
+						.setMode(TagSearchMode.TAG_STARTS_WITH)
+						.setQuery("fo")
+						.build(),
+				SearchTagsReply.newBuilder()
+						.addTag(TagAndCount.newBuilder()
+								.setTag(MediaTag.newBuilder().setTag("foobar").build())
+								.setCount(123)
+								.build())
+						.build(),
+				SearchTagsRequest.newBuilder()
+						.setMode(TagSearchMode.TAG_CONTAINS)
+						.setQuery("ob")
+						.build(),
+				SearchTagsReply.newBuilder()
+						.addTag(TagAndCount.newBuilder()
+								.setTag(MediaTag.newBuilder().setTag("foobar").build())
+								.setCount(456)
+								.build())
+						.build());
+
+		for (final Entry<SearchTagsRequest, SearchTagsReply> p : params.entrySet()) {
+			final StreamObserver<SearchTagsReply> respObs = mock(StreamObserver.class);
+			this.ctxWithUser.run(() -> this.undertest.searchTags(p.getKey(), respObs));
+			verify(respObs).onNext(p.getValue());
+			verify(respObs).onCompleted();
+		}
 	}
 
 	private static void verifyErrorStatus(final StreamObserver<?> observer, final Code code) {

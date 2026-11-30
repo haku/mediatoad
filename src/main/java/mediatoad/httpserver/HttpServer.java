@@ -256,7 +256,7 @@ public class HttpServer {
 		}
 
 		final JwtInterceptor jwtInterceptor = new JwtInterceptor(rpcJwtLoader, this.users);
-		final MediaImpl mediaImpl = new MediaImpl(this.contentTree, this.mediaDb);
+		final MediaImpl mediaImpl = new MediaImpl(this.contentTree, this.mediaDb, this.dbCache, this.tagAutocompleter);
 		handler.addServlet(new ServletHolder(new RpcServlet(jwtInterceptor, mediaImpl)), "/*");
 		return handler;
 	}

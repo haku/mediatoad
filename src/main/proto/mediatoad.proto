@@ -63,6 +63,8 @@ service Media {
   rpc RecordPlayback (RecordPlaybackRequest) returns (RecordPlaybackReply) {}
   rpc UpdateTags (UpdateTagsRequest) returns (UpdateTagsReply) {}
   rpc UpdateExcluded (UpdateExcludedRequest) returns (UpdateExcludedReply) {}
+  rpc TopTags (TopTagsRequest) returns (TopTagsReply) {}
+  rpc SearchTags (SearchTagsRequest) returns (SearchTagsReply) {}
 }
 
 message AboutRequest {}
@@ -210,3 +212,30 @@ message UpdateExcludedRequest {
   repeated ExcludedChange change = 1;
 }
 message UpdateExcludedReply {}
+
+
+message TagAndCount {
+  MediaTag tag = 1;
+  int32 count = 2;
+}
+
+message TopTagsRequest {
+  optional string node_id = 1;
+}
+message TopTagsReply {
+  repeated TagAndCount tag = 1;
+}
+
+enum TagSearchMode {
+  UNSPECIFIED_TAG_SEARCH_MODE = 0;
+  TAG_STARTS_WITH = 1;
+  TAG_CONTAINS = 2;
+}
+
+message SearchTagsRequest {
+  string query = 1;
+  TagSearchMode mode = 2;
+}
+message SearchTagsReply {
+  repeated TagAndCount tag = 1;
+}
