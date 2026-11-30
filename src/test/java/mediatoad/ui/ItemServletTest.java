@@ -225,6 +225,17 @@ public class ItemServletTest {
 	}
 
 	@Test
+	public void itAddsTagToUnprotectedItemWhenNotDefaultHttpOpen() throws Exception {
+		givenReqForItem(FakeAuth.defaultAllUsers(this.user));
+		givenAddTagParams();
+		givenUserWithEditTagsPermission();
+
+		this.undertest.doPost(this.req, this.resp);
+
+		assertEquals("Tag added.\n", this.resp.getOutputAsString());
+	}
+
+	@Test
 	public void itAddsTagToProtectedItemIfPermitted() throws Exception {
 		final AuthList authlist = makeAuthListWithEdittags();
 		final ContentItem item = givenReqForItem(authlist);

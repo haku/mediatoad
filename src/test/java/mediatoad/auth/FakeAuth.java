@@ -2,8 +2,10 @@ package mediatoad.auth;
 
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import mediatoad.auth.AuthList.AccessType;
 import mediatoad.auth.Users.User;
 
 public class FakeAuth {
@@ -36,6 +38,10 @@ public class FakeAuth {
 
 	public static AuthList listOfEmpty() {
 		return AuthList.ofNames();
+	}
+
+	public static AuthList defaultAllUsers(final User... users) {
+		return new AuthList(Stream.of(users).map(u -> u.getUsername()).collect(Collectors.toSet()), AccessType.DEFAULT_ALL_USERS);
 	}
 
 }

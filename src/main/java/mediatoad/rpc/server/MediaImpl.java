@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.apache.commons.io.IOUtils;
@@ -31,6 +32,7 @@ import io.grpc.stub.ServerCallStreamObserver;
 import io.grpc.stub.StreamObserver;
 import io.prometheus.metrics.core.metrics.Counter;
 import mediatoad.C;
+import mediatoad.auth.AuthList.AccessType;
 import mediatoad.auth.Permission;
 import mediatoad.auth.Users.User;
 import mediatoad.db.DbCache;
@@ -469,7 +471,10 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 
 		// check items exist and user had access.
 		for (final TagChange change : request.getChangeList()) {
-			final ContentItem item = getItemCheckingAuth(user, change.getId(), responseObserver, Permission.EDITTAGS);
+			final ContentItem item = getItemCheckingAuth(user, change.getId(), responseObserver, (node) ->
+					!node.hasAuthList()
+					|| node.getAuthList().getAccessType() == AccessType.DEFAULT_ALL_USERS
+					|| node.isUserAuthWithPermission(user, Permission.EDITTAGS));
 			if (item == null) return;
 		}
 
@@ -526,7 +531,10 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 
 		// check items exist and user had access.
 		for (final ExcludedChange change : request.getChangeList()) {
-			final ContentItem item = getItemCheckingAuth(user, change.getId(), responseObserver, Permission.EDITTAGS);
+			final ContentItem item = getItemCheckingAuth(user, change.getId(), responseObserver, (node) ->
+					!node.hasAuthList()
+					|| node.getAuthList().getAccessType() == AccessType.DEFAULT_ALL_USERS
+					|| node.isUserAuthWithPermission(user, Permission.EDITTAGS));
 			if (item == null) return;
 		}
 
@@ -628,10 +636,14 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 		return getItemCheckingAuth(user, itemId, responseObserver, null);
 	}
 
-	private ContentItem getItemCheckingAuth(final User user, final String itemId, final StreamObserver<?> responseObserver,  final Permission permission) {
+	private ContentItem getItemCheckingAuth(
+			final User user,
+			final String itemId,
+			final StreamObserver<?> responseObserver,
+			final Function<ContentNode, Boolean> nodeCheck) {
 		return getItemCheckingAuth(user, itemId, () -> {
 			responseObserver.onError(Status.NOT_FOUND.withDescription("Not found.").asRuntimeException());
-		}, permission, () -> {
+		}, nodeCheck, () -> {
 			responseObserver.onError(Status.PERMISSION_DENIED.withDescription("Not permitted.").asRuntimeException());
 		});
 	}
@@ -643,7 +655,12 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 	/**
 	 * if response is null then error has already been returned to caller.
 	 */
-	private ContentItem getItemCheckingAuth(final User user, final String itemId, final Runnable onNotFound, final Permission permission, final Runnable onNotPermission) {
+	private ContentItem getItemCheckingAuth(
+			final User user,
+			final String itemId,
+			final Runnable onNotFound,
+			final Function<ContentNode, Boolean> nodeCheck,
+			final Runnable onNotPermission) {
 		final ContentItem item = this.contentTree.getItem(itemId);
 		if (item == null) {
 			onNotFound.run();
@@ -656,7 +673,7 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 			return null;
 		}
 
-		if (permission != null && node.hasAuthList() && !node.isUserAuthWithPermission(user, permission)) {
+		if (nodeCheck != null && !nodeCheck.apply(node)) {
 			onNotPermission.run();
 			return null;
 		}

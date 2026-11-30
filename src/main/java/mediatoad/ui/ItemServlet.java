@@ -30,6 +30,7 @@ import com.google.common.net.UrlEscapers;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import mediatoad.C;
+import mediatoad.auth.AuthList.AccessType;
 import mediatoad.auth.Permission;
 import mediatoad.auth.ReqAttr;
 import mediatoad.auth.Users.User;
@@ -149,7 +150,10 @@ public class ItemServlet extends HttpServlet {
 		});
 
 		if (this.mediaDb != null) {
-			final boolean allowEditTags = ReqAttr.ALLOW_EDIT_TAGS.get(req) && (!node.hasAuthList() || node.isUserAuthWithPermission(user, Permission.EDITTAGS));
+			final boolean allowEditTags = ReqAttr.ALLOW_EDIT_TAGS.get(req)
+					&& (!node.hasAuthList()
+							|| node.getAuthList().getAccessType() == AccessType.DEFAULT_ALL_USERS
+							|| node.isUserAuthWithPermission(user, Permission.EDITTAGS));
 			final boolean editMode = allowEditTags && "true".equalsIgnoreCase(req.getParameter("edit"));
 			itemScope.edit_tags = editMode;
 
@@ -417,8 +421,10 @@ public class ItemServlet extends HttpServlet {
 			return;
 		}
 
-		final ContentItem item = this.servletCommon.itemFromPathWithPermissionOrError(req, resp,
-				(node, user) -> !node.hasAuthList() || node.isUserAuthWithPermission(user, Permission.EDITTAGS));
+		final ContentItem item = this.servletCommon.itemFromPathWithPermissionOrError(req, resp, (node, user) ->
+				!node.hasAuthList()
+				|| node.getAuthList().getAccessType() == AccessType.DEFAULT_ALL_USERS
+				|| node.isUserAuthWithPermission(user, Permission.EDITTAGS));
 		if (item == null) return;
 
 		final User user = ReqAttr.USER.get(req);

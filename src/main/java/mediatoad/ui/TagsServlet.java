@@ -22,6 +22,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import mediatoad.auth.AuthList.AccessType;
 import mediatoad.auth.Permission;
 import mediatoad.auth.ReqAttr;
 import mediatoad.auth.Users.User;
@@ -125,7 +126,9 @@ public class TagsServlet extends HttpServlet {
 
 		final User user = ReqAttr.USER.get(req);
 		for (final ContentNode node : nodes) {
-			if (node.hasAuthList() && !node.isUserAuthWithPermission(user, Permission.EDITTAGS)) {
+			if (node.hasAuthList()
+					&& node.getAuthList().getAccessType() != AccessType.DEFAULT_ALL_USERS
+					&& !node.isUserAuthWithPermission(user, Permission.EDITTAGS)) {
 				ServletCommon.returnDenied(resp, user);
 				return;
 			}
