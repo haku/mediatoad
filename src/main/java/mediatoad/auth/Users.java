@@ -55,7 +55,7 @@ public class Users {
 			final String line = lines.get(lineN).trim();
 			if (line.length() < 1 || line.startsWith("#") || line.startsWith("//")) continue;
 
-			final String[] parts = line.split(" ");
+			final String[] parts = StringUtils.split(line, " ");
 			if (parts.length < 1) continue;
 			if (parts.length < 2) {
 				rejectInvalidFile(userfile, lineN, "not enough parts");

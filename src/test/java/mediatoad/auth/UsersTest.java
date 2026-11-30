@@ -40,7 +40,7 @@ public class UsersTest {
 				+ "myuser $2a$10$SjEvTt.bmT24T23CK6cQB.LWvtTWuBeH6W9WixjjEEqcww2/ZnLz. +edittags +managerpc\n"
 				+ "anotheruser $2a$10$CXay0mG8MKHCWtwdyX/LmeBaga4M0Jat6EWcXcvWG6a8o6vPurwum\n"
 				+ "tagauthuser $2a$10$CXay0mG8MKHCWtwdyX/LmeBaga4M0Jat6EWcXcvWG6a8o6vPurwum t=specialtag\n"
-				+ "rpcuser@remote 0 +edittags\n";
+				+ "rpcuser@remote       0 +edittags\n";
 		final Users undertest = makeUnderTest(data);
 		assertThat(undertest.allUsernames(), containsInAnyOrder("myuser", "anotheruser", "tagauthuser", "rpcuser@remote"));
 
