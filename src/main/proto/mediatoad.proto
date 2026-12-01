@@ -221,6 +221,7 @@ message TagAndCount {
 
 message TopTagsRequest {
   optional string node_id = 1;
+  optional string collection_name = 2;
 }
 message TopTagsReply {
   repeated TagAndCount tag = 1;

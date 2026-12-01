@@ -591,9 +591,11 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 		}
 
 		final Set<BigInteger> authIds = this.contentTree.getAuthSet().authIdsForUser(user);
+		final String collectionName = request.hasCollectionName() ? request.getCollectionName() : null;
+
 		final List<TagFrequency> results;
 		try {
-			results = this.dbCache.dirTopTags(authIds, pathPrefix);
+			results = this.dbCache.dirTopTags(authIds, pathPrefix, collectionName);
 		}
 		catch (final SQLException e) {
 			responseObserver.onError(Status.INTERNAL.withDescription("Failed to read tags from DB.").asRuntimeException());

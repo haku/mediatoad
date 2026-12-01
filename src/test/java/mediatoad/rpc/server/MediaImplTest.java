@@ -464,13 +464,16 @@ public class MediaImplTest {
 
 	@Test
 	public void itServesTopTags() throws Exception {
-		when(this.dbCache.dirTopTags(this.contentTree.getAuthSet().authIdsForUser(this.user), null))
+		when(this.dbCache.dirTopTags(this.contentTree.getAuthSet().authIdsForUser(this.user), null, null))
 				.thenReturn(List.of(new TagFrequency("foo", 123)));
 
 		final ContentNode node = mockNode("bar");
 		when(node.getFile()).thenReturn(new File("/bar"));
-		when(this.dbCache.dirTopTags(this.contentTree.getAuthSet().authIdsForUser(this.user), "/bar"))
-		.thenReturn(List.of(new TagFrequency("bar", 456)));
+		when(this.dbCache.dirTopTags(this.contentTree.getAuthSet().authIdsForUser(this.user), "/bar", null))
+				.thenReturn(List.of(new TagFrequency("bar", 456)));
+
+		when(this.dbCache.dirTopTags(this.contentTree.getAuthSet().authIdsForUser(this.user), null, "The Collection"))
+				.thenReturn(List.of(new TagFrequency("bat", 789)));
 
 		final Map<TopTagsRequest, TopTagsReply> params = Map.of(
 				TopTagsRequest.newBuilder().build(),
@@ -485,6 +488,13 @@ public class MediaImplTest {
 						.addTag(TagAndCount.newBuilder()
 								.setTag(MediaTag.newBuilder().setTag("bar").build())
 								.setCount(456)
+								.build())
+						.build(),
+				TopTagsRequest.newBuilder().setCollectionName("The Collection").build(),
+				TopTagsReply.newBuilder()
+						.addTag(TagAndCount.newBuilder()
+								.setTag(MediaTag.newBuilder().setTag("bat").build())
+								.setCount(789)
 								.build())
 						.build());
 

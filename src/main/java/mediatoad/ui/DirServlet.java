@@ -291,7 +291,7 @@ public class DirServlet extends HttpServlet {
 
 		final Set<BigInteger> authIds = this.contentTree.getAuthSet().authIdsForUser(user);
 		try {
-			final List<TagFrequency> topTags = this.dbCache.dirTopTags(authIds, pathPrefix);
+			final List<TagFrequency> topTags = this.dbCache.dirTopTags(authIds, pathPrefix, null);
 			addTagFrequenciesToScope(resultScope, node, topTags);
 		}
 		catch (final SQLException e) {

@@ -25,6 +25,7 @@ import org.sqlite.SQLiteConfig.Encoding;
 import org.sqlite.SQLiteConfig.TransactionMode;
 
 import mediatoad.util.ExConsumer;
+import mediatoad.util.ExFunction;
 
 public class MediaDb {
 
@@ -133,15 +134,23 @@ public class MediaDb {
 	}
 
 	public <E extends Exception> void write (final ExConsumer<WritableMediaDb, E> consumer) throws E, SQLException {
+		writeFn(w -> {
+			consumer.accept(w);
+			return null;
+		});
+	}
+
+	public <R, E extends Exception> R writeFn(final ExFunction<WritableMediaDb, R, E> consumer) throws E, SQLException {
 		try (final Connection conn = makeDbConnection(this.dbPath)) {
 			conn.setAutoCommit(false);
 
 			@SuppressWarnings("resource")
 			final WritableMediaDb writable = new WritableMediaDb(conn, this.writeCounter, this.tagChangeListener);
 
+			final R ret;
 			boolean success = false;
 			try {
-				consumer.accept(writable);
+				ret = consumer.apply(writable);
 				success = true;
 			}
 			finally {
@@ -149,6 +158,7 @@ public class MediaDb {
 			}
 
 			writable.commitOrRollback();
+			return ret;
 		}
 	}
 
@@ -283,7 +293,7 @@ public class MediaDb {
 		if (collectionName == null) return FileData.DEFAULT_COLLECTION;
 
 		if (collectionName.length() < 1 || collectionName.strip().length() != collectionName.length()) {
-			throw new IllegalArgumentException("Invalid collection name.");
+			throw new SQLException("Invalid collection name.");
 		}
 
 		try (final PreparedStatement st = conn.prepareStatement("SELECT id FROM collections WHERE name=?")) {
@@ -397,11 +407,15 @@ public class MediaDb {
 		}
 	}
 
-	public List<TagFrequency> getTopTags(final Set<BigInteger> authIds, final String pathPrefix, final int countLimit) throws SQLException {
+	public List<TagFrequency> getTopTags(final Set<BigInteger> authIds, final String pathPrefix, final String collectionName, final int countLimit) throws SQLException {
 		final StringBuilder sql = new StringBuilder();
 		sql.append("SELECT DISTINCT tag, COUNT(DISTINCT file_id) AS freq FROM files, tags WHERE id=file_id AND deleted=0 AND cls NOT LIKE '.%' AND missing=0 AND");
 		if (pathPrefix != null) {
 			sql.append(" file LIKE ? ESCAPE ? AND");
+		}
+		final int collectionId = readIdForCollection(collectionName);
+		if (collectionName != null) {
+			sql.append(" collection=? AND");
 		}
 		SqlFragments.appendWhereAuth(sql, authIds);
 		sql.append(" GROUP BY tag ORDER BY freq DESC, tag ASC LIMIT ?;");
@@ -413,6 +427,9 @@ public class MediaDb {
 				if (!pathLike.endsWith("/")) pathLike += "/";
 				st.setString(param++, Sqlite.escapeSearch(pathLike) + "%");
 				st.setString(param++, Sqlite.SEARCH_ESC);
+			}
+			if (collectionName != null) {
+				st.setInt(param++, collectionId);
 			}
 			st.setInt(param++, countLimit);
 			st.setMaxRows(countLimit);

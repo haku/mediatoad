@@ -378,47 +378,51 @@ public class MediaDbTest {
 		final BigInteger auth = BigInteger.valueOf(234567);
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
 			for (int i = 0; i < 10; i++) {
-				addMockFiles(w, "id-" + i, BigInteger.ZERO, "tag1");
+				addMockFile(w, "id-" + i, BigInteger.ZERO, "tag1");
 				w.addTag("id-" + i, "tag1", "class.foo", 1234567891L);
 				w.addTag("id-" + i, "hidden", ".class", 1234567891L);  // . classes should be excluded
 			}
 			for (int i = 10; i < 20; i++) {
-				addMockFiles(w, "id-" + i, auth, "tag1", "tag2");
+				addMockFile(w, "id-" + i, auth, "tag1", "tag2");
 			}
 			w.mergeTag("id-0", "deleted", "", 1234567890L, true);
 			w.commit();
 		}
-		assertThat(this.undertest.getTopTags(null, null, 10), contains(new TagFrequency("tag1", 10)));
-		assertThat(this.undertest.getTopTags(ImmutableSet.of(auth), null, 10), contains(new TagFrequency("tag1", 20), new TagFrequency("tag2", 10)));
+		assertThat(this.undertest.getTopTags(null, null, null, 10), contains(new TagFrequency("tag1", 10)));
+		assertThat(this.undertest.getTopTags(ImmutableSet.of(auth), null, null, 10), contains(new TagFrequency("tag1", 20), new TagFrequency("tag2", 10)));
 	}
 
 	@Test
 	public void itGetsTopTagsForSubDir() throws Exception {
+		final int myCollectionId = this.undertest.writeFn(w -> w.idForCollection("My Collection"));
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
 			for (int i = 0; i < 5; i++) {
-				addMockFiles(w, "id-" + i, BigInteger.ZERO, "tag1");
+				addMockFile(w, "id-" + i, BigInteger.ZERO, "tag1");
 			}
 			for (int i = 5; i < 11; i++) {
-				addMockFiles(w, "sub/dir/path/id-" + i, BigInteger.ZERO, "tag2");
+				addMockFile(w, "sub/dir/path/id-" + i, BigInteger.ZERO, "tag2");
 			}
 			for (int i = 11; i < 18; i++) {
-				addMockFiles(w, "sub2/path/id-" + i, BigInteger.ZERO, "tag3");
+				final File f = addMockFile(w, "sub2/path/id-" + i, BigInteger.ZERO, "tag3");
+				w.updateFileCollection(f, myCollectionId);
 			}
 			w.commit();
 		}
-		assertThat(this.undertest.getTopTags(null, null, 10), contains(
+		assertThat(this.undertest.getTopTags(null, null, null, 10), contains(
 				new TagFrequency("tag3", 7),
 				new TagFrequency("tag2", 6),
 				new TagFrequency("tag1", 5)));
-		assertThat(this.undertest.getTopTags(null, "/media/sub", 10), contains(
+		assertThat(this.undertest.getTopTags(null, "/media/sub", null, 10), contains(
 				new TagFrequency("tag2", 6)));
+		assertThat(this.undertest.getTopTags(null, "/media/sub2", "My Collection", 10), contains(
+				new TagFrequency("tag3", 7)));
 	}
 
 	@Test
 	public void itGetsAllTags() throws Exception {
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
 			for (int i = 0; i < 10; i++) {
-				addMockFiles(w, "id-" + i, BigInteger.ZERO, "foobar");
+				addMockFile(w, "id-" + i, BigInteger.ZERO, "foobar");
 				w.addTag("id-" + i, "foo hidden", ".class", 1234567891L);  // . classes should be excluded
 				w.mergeTag("id-" + i, "foodeleted", "", 1234567890L, true);
 			}
@@ -560,13 +564,14 @@ public class MediaDbTest {
 		assertEquals(ImmutableMap.of(id2, "true"), this.undertest.getAllNodePref("my_pref_1"));
 	}
 
-	private static void addMockFiles(final WritableMediaDb w, final String id, final BigInteger auth, final String... tags) throws SQLException {
+	private static File addMockFile(final WritableMediaDb w, final String id, final BigInteger auth, final String... tags) throws SQLException {
 		final File f = new File("/media/" + id + ".wav");
 		w.storeFileData(f, new FileData(12, 123456, "myhash-" + id, "mime/type", "mymd5=" + id, id, null, 0, false));
 		w.updateFileAuth(f, auth);
 		for (final String tag : tags) {
 			assertTrue(w.addTag(id, tag, 1234567890L));
 		}
+		return f;
 	}
 
 	private FileData getFileData(final File f) throws IOException, SQLException {

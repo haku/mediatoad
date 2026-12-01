@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.not;
 import static org.junit.Assert.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -289,7 +290,7 @@ public class DirServletTest {
 		final List<ContentNode> mockDirs = this.mockContent.givenMockDirs(1);
 		final ContentNode mockDir = mockDirs.get(0);
 
-		when(dbCache.dirTopTags(any(), any(String.class))).thenReturn(Arrays.asList(new TagFrequency("foo", 2)));
+		when(dbCache.dirTopTags(any(), any(String.class), eq(null))).thenReturn(Arrays.asList(new TagFrequency("foo", 2)));
 
 		this.req.setPathInfo("/" + mockDir.getId());
 		this.undertest.doGet(this.req, this.resp);
