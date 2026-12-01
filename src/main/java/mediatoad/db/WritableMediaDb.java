@@ -12,7 +12,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
@@ -305,9 +307,24 @@ public class WritableMediaDb implements Closeable {
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 	// Collections.
 
+	/**
+	 * WritableMediaDb is short lived, so no point having any more complicated caching logic.
+	 * also this used inside a transaction, so can not cache outside this instance as it
+	 * might get out of sync with the DB.
+	 */
+	private final Map<String, Integer> collectionIdsCache = new ConcurrentHashMap<>();
+
 	protected int idForCollection(final String collectionName) throws SQLException {
+		if (collectionName == null) return FileData.DEFAULT_COLLECTION;
+
+		final Integer cached = this.collectionIdsCache.get(collectionName);
+		if (cached != null) return cached;
+
 		final int existing = MediaDb.readIdForCollectionFromConn(this.conn, collectionName);
-		if (existing >= FileData.DEFAULT_COLLECTION) return existing;
+		if (existing >= FileData.DEFAULT_COLLECTION) {
+			this.collectionIdsCache.put(collectionName, existing);
+			return existing;
+		}
 
 		assertNotCommitted();
 		try (final PreparedStatement st = this.conn.prepareStatement("INSERT INTO collections (name) VALUES (?) RETURNING id")) {

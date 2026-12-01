@@ -338,11 +338,13 @@ public class MediaDbTest {
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
 			w.idForCollection("some other collection");
 			id = w.idForCollection("my collection");
+			assertEquals(id, w.idForCollection("my collection"));
+			assertEquals(0, w.idForCollection(null));
 			w.commit();
 		}
-		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			assertEquals(id, w.idForCollection("my collection"));
-		}
+		assertEquals(id, this.undertest.readIdForCollection("my collection"));
+		assertEquals(-1, this.undertest.readIdForCollection("unknown"));
+		assertEquals(0, this.undertest.readIdForCollection(null));
 	}
 
 	@Test

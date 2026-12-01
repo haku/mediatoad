@@ -279,8 +279,6 @@ public class MediaDb {
 		return readIdForCollectionFromConn(this.dbConn, collectionName);
 	}
 
-	// TODO does this need a cache?  would require passing the MediaDb instance to WritabelMediaDb.
-
 	protected static int readIdForCollectionFromConn(final Connection conn, final String collectionName) throws SQLException {
 		if (collectionName == null) return FileData.DEFAULT_COLLECTION;
 
