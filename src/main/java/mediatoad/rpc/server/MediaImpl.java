@@ -171,9 +171,12 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 		final ContentNode node = getNodeCheckingAuth(user, request.getNodeId(), responseObserver);
 		if (node == null) return;
 
+		final String collection = request.hasCollectionName() ? request.getCollectionName() : null;
+
 		final ListNodeReply.Builder reply = ListNodeReply.newBuilder();
 		reply.setNode(nodeToRpcNode(node));
 		for (final ContentNode n : node.nodesUserHasAuth(user)) {
+			if (collection != null && !collection.equals(n.getCollection())) continue;
 			reply.addChild(nodeToRpcNode(n));
 		}
 
@@ -192,6 +195,7 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 		}
 		catch (final SQLException e) {
 			responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
+			return;
 		}
 
 		responseObserver.onNext(reply.build());

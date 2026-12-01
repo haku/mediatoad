@@ -140,6 +140,7 @@ public class MediaImplTest {
 
 	// TODO test other methods!
 
+	@SuppressWarnings("unchecked")
 	@Test
 	public void itListsNode() throws Exception {
 		final ContentItem item = mockItem("itemid", "parent");
@@ -147,17 +148,33 @@ public class MediaImplTest {
 		when(this.mediaDb.getTags("itemid", false, false)).thenReturn(asList(new Tag("foo", "cls", 1234567890L, false)));
 		when(this.mediaDb.getPlayback(Collections.singletonList("itemid"))).thenReturn(ImmutableMap.of("itemid", new Playback(0, 0, 0, true)));
 
-		final ContentNode node = mockNode("nodeid");
-		when(node.itemsUserHasAuth(this.user)).thenReturn(Collections.singletonList(item));
+		final ContentNode nodeRoot = mockNode("nodeid");
+		when(nodeRoot.itemsUserHasAuth(this.user)).thenReturn(Collections.singletonList(item));
 
-		final StreamObserver<ListNodeReply> respObs = mock(ServerCallStreamObserver.class);
-		this.ctxWithUser.run(() -> this.undertest.listNode(ListNodeRequest.newBuilder().setNodeId("nodeid").build(), respObs));
+		final ContentNode node1 = mockNode("node1", nodeRoot.getId());
+		when(node1.itemsUserHasAuth(this.user)).thenReturn(Collections.singletonList(item));
 
-		verify(respObs).onNext(ListNodeReply.newBuilder()
+		final ContentNode node2 = mockNode("node2", nodeRoot.getId());
+		when(node2.itemsUserHasAuth(this.user)).thenReturn(Collections.singletonList(item));
+		when(node2.getCollection()).thenReturn("A Collection");
+
+		when(nodeRoot.nodesUserHasAuth(this.user)).thenReturn(List.of(node1, node2));
+
+		final ListNodeReply expected1 = ListNodeReply.newBuilder()
 				.setNode(MediaNode.newBuilder()
 						.setId("nodeid")
 						.setTitle("title for nodeid")
 						.setParentId("parent-for-nodeid")
+						.build())
+				.addChild(MediaNode.newBuilder()
+						.setId("node1")
+						.setTitle("title for node1")
+						.setParentId("nodeid")
+						.build())
+				.addChild(MediaNode.newBuilder()
+						.setId("node2")
+						.setTitle("title for node2")
+						.setParentId("nodeid")
 						.build())
 				.addItem(MediaItem.newBuilder()
 						.setId("itemid")
@@ -167,7 +184,22 @@ public class MediaImplTest {
 						.setSha1("0000000000000000000000000000000000f00b44")
 						.addTag(MediaTag.newBuilder().setTag("foo").setCls("cls").setModifiedMillis(1234567890L).build())
 						.build())
-				.build());
+				.build();
+
+		final StreamObserver<ListNodeReply> respObs = mock(ServerCallStreamObserver.class);
+		this.ctxWithUser.run(() -> this.undertest.listNode(ListNodeRequest.newBuilder().setNodeId("nodeid").build(), respObs));
+		verify(respObs).onNext(expected1);
+		verify(respObs).onCompleted();
+
+		final ListNodeReply expected2 = ListNodeReply.newBuilder()
+				.setNode(expected1.getNode())
+				.addChild(expected1.getChild(1))
+				.addItem(expected1.getItem(0))
+				.build();
+
+		reset(respObs);
+		this.ctxWithUser.run(() -> this.undertest.listNode(ListNodeRequest.newBuilder().setNodeId("nodeid").setCollectionName("A Collection").build(), respObs));
+		verify(respObs).onNext(expected2);
 		verify(respObs).onCompleted();
 	}
 
@@ -556,10 +588,14 @@ public class MediaImplTest {
 	}
 
 	private ContentNode mockNode(final String id) {
+		return mockNode(id, "parent-for-" + id);
+	}
+
+	private ContentNode mockNode(final String id, final String parentId) {
 		final ContentNode node = mock(ContentNode.class);
 		when(node.getId()).thenReturn(id);
 		when(node.getTitle()).thenReturn("title for " + id);
-		when(node.getParentId()).thenReturn("parent-for-" + id);
+		when(node.getParentId()).thenReturn(parentId);
 		when(node.isUserAuth(this.user)).thenReturn(true);
 		this.contentTree.addNode(node);
 		return node;

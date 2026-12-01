@@ -102,6 +102,7 @@ message ReadMediaReply {
 
 message ListNodeRequest {
   string node_id = 1;
+  optional string collection_name = 2;
 }
 message ListNodeReply {
   MediaNode node = 1;
