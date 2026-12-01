@@ -52,4 +52,8 @@ public class NodeIndexScope {
 		return this.collections != null && this.collections.size() > 0;
 	}
 
+	public boolean has_results() {
+		return this.results != null && this.results.list_items.size() > 0;
+	}
+
 }

@@ -31,6 +31,7 @@
 	</div>
 	{{/collections}}
 
+	{{#has_results}}
 	<div class="group">
 		{{#has_collections}}<h4>{{results.group_title}}</h4>{{/has_collections}}
 		<ul class="items">
@@ -39,6 +40,7 @@
 			{{/results.list_items}}
 		</ul>
 	</div>
+	{{/has_results}}
 
 	<div class="thumbnails">
 		{{#results.thumbs}}
