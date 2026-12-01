@@ -29,6 +29,10 @@ input[type=submit]:disabled, button:disabled {
   background-color: #103c32;
 }
 
+.group h4 {
+  color: #69c6b0;
+}
+
 .thumbnail.video:before {
   color: #000;
   text-shadow: #fff 0px 0px 5px;

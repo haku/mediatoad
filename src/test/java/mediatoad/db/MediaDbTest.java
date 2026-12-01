@@ -55,11 +55,11 @@ public class MediaDbTest {
 	@Test
 	public void itRollsBackOnExceptionDuringTransacitonCallback() throws Exception {
 		final File file = new File("/media/foo.wav");
-		final FileData expected1 = new FileData(12, 123456, "myhash", "mymd5", "mime/type", "fileId", BigInteger.ZERO, false);
+		final FileData expected1 = new FileData(12, 123456, "myhash", "mymd5", "mime/type", "fileId", BigInteger.ZERO, 0, false);
 		this.undertest.write(w -> w.storeFileData(file, expected1));
 		assertEquals(expected1, this.undertest.getFileData(file));
 
-		final FileData newExpected = new FileData(13, 654321, "newhash", "newmd5", "mime/other", "newFileId", BigInteger.ZERO, false);
+		final FileData newExpected = new FileData(13, 654321, "newhash", "newmd5", "mime/other", "newFileId", BigInteger.ZERO, 0, false);
 		try {
 			this.undertest.write(w -> {
 				w.updateFileData(file, newExpected);
@@ -80,11 +80,11 @@ public class MediaDbTest {
 	@Test
 	public void itRollsBackOnExceptionDuringTransacitonTryWithResoucesNoCommit() throws Exception {
 		final File file = new File("/media/foo.wav");
-		final FileData expected1 = new FileData(12, 123456, "myhash", "mymd5", "mime/type", "fileId", BigInteger.ZERO, false);
+		final FileData expected1 = new FileData(12, 123456, "myhash", "mymd5", "mime/type", "fileId", BigInteger.ZERO, 0, false);
 		this.undertest.write(w -> w.storeFileData(file, expected1));
 		assertEquals(expected1, this.undertest.getFileData(file));
 
-		final FileData newExpected = new FileData(13, 654321, "newhash", "newmd5", "mime/other", "newFileId", BigInteger.ZERO, false);
+		final FileData newExpected = new FileData(13, 654321, "newhash", "newmd5", "mime/other", "newFileId", BigInteger.ZERO, 0, false);
 		try (WritableMediaDb w = this.undertest.getWritable()) {
 			w.updateFileData(file, newExpected);
 			// testing commit() not called.
@@ -103,7 +103,7 @@ public class MediaDbTest {
 	public void itStoresFileData() throws Exception {
 		final File file = new File("/media/foo.wav");
 		final BigInteger auth = BigInteger.valueOf(123L);
-		final FileData expected = new FileData(12, 123456, "myhash", "mymd5", "mime/type", "fileId", auth, false);
+		final FileData expected = new FileData(12, 123456, "myhash", "mymd5", "mime/type", "fileId", auth, 0, false);
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
 			w.storeFileData(file, expected);
 			w.updateFileAuth(file, auth);
@@ -112,7 +112,7 @@ public class MediaDbTest {
 		assertEquals(expected, this.undertest.getFileData(file));
 
 		final BigInteger newAuth = BigInteger.valueOf(456L);
-		final FileData newExpected = new FileData(13, 654321, "newhash", "newmd5", "mime/other", "newFileId", newAuth, false);
+		final FileData newExpected = new FileData(13, 654321, "newhash", "newmd5", "mime/other", "newFileId", newAuth, 0, false);
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
 			w.updateFileData(file, newExpected);
 			w.updateFileAuth(file, newAuth);
@@ -125,7 +125,7 @@ public class MediaDbTest {
 	public void itGetsUndeletedVisibleTags() throws Exception {
 		final String fileId = "myid";
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			w.storeFileData(new File("/media/foo.wav"), new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, false));
+			w.storeFileData(new File("/media/foo.wav"), new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, 0, false));
 			assertTrue(w.addTag(fileId, "my-tag", "", 1234567890L));
 			assertTrue(w.addTag(fileId, "my-tag", "source", 1234567891L));
 			assertTrue(w.addTag(fileId, "my-tag", "other", 1234567892L));
@@ -145,7 +145,7 @@ public class MediaDbTest {
 	public void itGetsGettingHiddenTags() throws Exception {
 		final String fileId = "myid";
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			w.storeFileData(new File("/media/foo.wav"), new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, false));
+			w.storeFileData(new File("/media/foo.wav"), new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, 0, false));
 			assertTrue(w.addTag(fileId, "my-tag", "", 1234567890L));
 			assertTrue(w.addTag(fileId, "hidden", ".hidden", 1234567892L));
 			w.commit();
@@ -161,7 +161,7 @@ public class MediaDbTest {
 	public void itAddsAndReadsAndRemovesATag() throws Exception {
 		final String fileId = "myid";
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			w.storeFileData(new File("/media/foo.wav"), new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, false));
+			w.storeFileData(new File("/media/foo.wav"), new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, 0, false));
 			assertTrue(w.addTag(fileId, "my-tag", 1234567890L));
 			w.commit();
 		}
@@ -192,7 +192,7 @@ public class MediaDbTest {
 	public void itAddsADeletedTag() throws Exception {
 		final String fileId = "myid";
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			w.storeFileData(new File("/media/foo.wav"), new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, false));
+			w.storeFileData(new File("/media/foo.wav"), new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, 0, false));
 			assertTrue(w.mergeTag(fileId, "my-tag", "", 1234567890L, true));
 			w.commit();
 		}
@@ -203,7 +203,7 @@ public class MediaDbTest {
 	public void itDoesNotAddTagWithNoDate() throws Exception {
 		final String fileId = "myid";
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			w.storeFileData(new File("/media/foo.wav"), new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, false));
+			w.storeFileData(new File("/media/foo.wav"), new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, 0, false));
 			assertTrue(w.mergeTag(fileId, "my-tag", "", 1234567890L, true));
 			assertFalse(w.addTagIfNotDeleted(fileId, "my-tag", "", 9234567890L));
 			w.commit();
@@ -216,7 +216,7 @@ public class MediaDbTest {
 		final String fileId = "myid";
 		final File file = new File("/media/foo.wav");
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			w.storeFileData(file, new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, false));
+			w.storeFileData(file, new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, 0, false));
 			assertTrue(w.addTag(fileId, "my-tag", 1234567890L));
 			assertFalse(w.addTag(fileId, "my-tag", 1234567891L));
 			assertFalse(w.addTag(fileId, "MY-TAG", 1234567892L));
@@ -229,7 +229,7 @@ public class MediaDbTest {
 	public void itUpdatesTagCaseOnReAdd() throws Exception {
 		final String fileId = "myid";
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			w.storeFileData(new File("/media/foo.wav"), new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, false));
+			w.storeFileData(new File("/media/foo.wav"), new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, 0, false));
 			assertTrue(w.mergeTag(fileId, "my-tag", "", 1234567890L, true));
 			w.commit();
 		}
@@ -245,7 +245,7 @@ public class MediaDbTest {
 		final String fileId = "myid";
 		final File file = new File("/media/foo.wav");
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			w.storeFileData(file, new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, false));
+			w.storeFileData(file, new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, 0, false));
 			assertTrue(w.addTag(fileId, "my-tag", "", 1234567889L));
 			assertTrue(w.addTag(fileId, "my-tag", "c", 1234567890L));
 			assertFalse(w.addTag(fileId, "my-tag", "", 1234567891L));
@@ -272,7 +272,7 @@ public class MediaDbTest {
 		final String fileId = "myid";
 		final File file = new File("/media/foo.wav");
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			w.storeFileData(file, new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, false));
+			w.storeFileData(file, new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, 0, false));
 			assertTrue(w.addTag(fileId, "my-tag", 1234567890L));
 			assertFalse(w.mergeTag(fileId, "my-tag", "", 1234567870L, true));
 			assertFalse(w.mergeTag(fileId, "my-tag", "", 1234567890L, true));
@@ -286,7 +286,7 @@ public class MediaDbTest {
 		final String fileId = "myid";
 		final File file = new File("/media/foo.wav");
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			w.storeFileData(file, new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, false));
+			w.storeFileData(file, new FileData(12, 123456, "myhash", "mymd5", "mime/type", fileId, BigInteger.ZERO, 0, false));
 			assertTrue(w.addTag(fileId, "my-tag", 1234567890L));
 			w.commit();
 		}
@@ -320,7 +320,7 @@ public class MediaDbTest {
 	public void itMarkesFileAsMissing() throws Exception {
 		final File file = new File("/media/foo.wav");
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			w.storeFileData(file, new FileData(12, 123456, "myhash", "mymd5", "mime/type", "myid", BigInteger.ZERO, false));
+			w.storeFileData(file, new FileData(12, 123456, "myhash", "mymd5", "mime/type", "myid", BigInteger.ZERO, 0, false));
 			w.commit();
 		}
 		assertFalse(getFileData(file).isMissing());
@@ -330,6 +330,19 @@ public class MediaDbTest {
 			w.commit();
 		}
 		assertTrue(getFileData(file).isMissing());
+	}
+
+	@Test
+	public void itGetsIdForCollection() throws Exception {
+		final int id;
+		try (final WritableMediaDb w = this.undertest.getWritable()) {
+			w.idForCollection("some other collection");
+			id = w.idForCollection("my collection");
+			w.commit();
+		}
+		try (final WritableMediaDb w = this.undertest.getWritable()) {
+			assertEquals(id, w.idForCollection("my collection"));
+		}
 	}
 
 	@Test
@@ -547,7 +560,7 @@ public class MediaDbTest {
 
 	private static void addMockFiles(final WritableMediaDb w, final String id, final BigInteger auth, final String... tags) throws SQLException {
 		final File f = new File("/media/" + id + ".wav");
-		w.storeFileData(f, new FileData(12, 123456, "myhash-" + id, "mime/type", "mymd5=" + id, id, null, false));
+		w.storeFileData(f, new FileData(12, 123456, "myhash-" + id, "mime/type", "mymd5=" + id, id, null, 0, false));
 		w.updateFileAuth(f, auth);
 		for (final String tag : tags) {
 			assertTrue(w.addTag(id, tag, 1234567890L));

@@ -75,11 +75,11 @@ public class MetadataImporterTest {
 		assertNotEquals(sha1, md5);
 
 		final StoringMediaIdCallback cbA = new StoringMediaIdCallback();
-		this.mediaMetadataStore.idForFile(mediaFileA, BigInteger.ZERO, cbA);
+		this.mediaMetadataStore.idForFile(mediaFileA, BigInteger.ZERO, null, cbA);
 		final String fileIdA = cbA.getMediaId();
 
 		final StoringMediaIdCallback cbB = new StoringMediaIdCallback();
-		this.mediaMetadataStore.idForFile(mediaFileB, BigInteger.ZERO, cbB);
+		this.mediaMetadataStore.idForFile(mediaFileB, BigInteger.ZERO, null, cbB);
 		final String fileIdB = cbB.getMediaId();
 		assertNotEquals(fileIdA, fileIdB);
 
@@ -151,7 +151,7 @@ public class MetadataImporterTest {
 		assertEquals(40, fullLengthSha1.length());
 
 		final StoringMediaIdCallback cb = new StoringMediaIdCallback();
-		this.mediaMetadataStore.idForFile(mediaFile, BigInteger.ZERO, cb);
+		this.mediaMetadataStore.idForFile(mediaFile, BigInteger.ZERO, null, cb);
 		final String fileId = cb.getMediaId();
 
 		final File dropFile = new File(this.dropDir, "my drop file.json");

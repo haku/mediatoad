@@ -73,9 +73,9 @@ public class MediaMetadataStore {
 		return this.mediaDb;
 	}
 
-	public void idForFile(final File file, final BigInteger auth, final MediaIdCallback callback) throws IOException, InterruptedException {
+	public void idForFile(final File file, final BigInteger auth, final String collection, final MediaIdCallback callback) throws IOException, InterruptedException {
 		if (!file.isFile()) throw new IOException("Not a file: " + file.getAbsolutePath());
-		this.fileQueue.put(new FileTask(file, auth, callback));
+		this.fileQueue.put(new FileTask(file, auth, collection, callback));
 		scheduleFileIdBatchIfNeeded();
 	}
 
@@ -236,6 +236,12 @@ public class MediaMetadataStore {
 		if (oldFileData == null || !oldFileData.hasAuth(task.getAuth())) {
 			w.updateFileAuth(file, task.getAuth());
 		}
+
+		final int collectionId = w.idForCollection(task.getCollection());
+		if (oldFileData == null || oldFileData.getCollection() != collectionId) {
+			w.updateFileCollection(file, collectionId);
+		}
+
 		task.getCallback().onResult(id);
 	}
 

@@ -62,12 +62,12 @@ public class MediaMetadataStoreTest {
 	}
 
 	private String callIdForFile(final File file) throws IOException, InterruptedException {
-		return callIdForFile(file, BigInteger.ZERO);
+		return callIdForFile(file, BigInteger.ZERO, null);
 	}
 
-	private String callIdForFile(final File file, final BigInteger auth) throws IOException, InterruptedException {
+	private String callIdForFile(final File file, final BigInteger auth, final String collection) throws IOException, InterruptedException {
 		final StoringMediaIdCallback cb = new StoringMediaIdCallback();
-		this.undertest.idForFile(file, auth, cb);
+		this.undertest.idForFile(file, auth, collection, cb);
 		return cb.getMediaId();
 	}
 
@@ -80,12 +80,12 @@ public class MediaMetadataStoreTest {
 	public void itStoresAuthForNewfileAndUpdatesForChangedAuth() throws Exception {
 		final BigInteger auth1 = new BigInteger(128, RND);
 		final File f1 = mockMediaFile("media-1.ext");
-		callIdForFile(f1, auth1);
+		callIdForFile(f1, auth1, null);
 		assertEquals(auth1, this.undertest.getMediaDb().readFileAuth(f1));
 
 		final BigInteger auth2 = new BigInteger(128, RND);
 		assertNotEquals(auth1, auth2);
-		callIdForFile(f1, auth2);
+		callIdForFile(f1, auth2, null);
 		assertEquals(auth2, this.undertest.getMediaDb().readFileAuth(f1));
 	}
 
@@ -307,7 +307,7 @@ public class MediaMetadataStoreTest {
 		callIdForFile(f);
 		// Simulate old DB with no MD5 values.
 		try (final WritableMediaDb w = this.undertest.getMediaDb().getWritable()) {
-			w.updateFileData(f, new FileData(f.length(), f.lastModified(), "sha1", null, "mime/type", "some-id", BigInteger.ZERO, false));
+			w.updateFileData(f, new FileData(f.length(), f.lastModified(), "sha1", null, "mime/type", "some-id", BigInteger.ZERO, 0, false));
 			w.commit();
 		}
 		assertEquals(null, getFileData(f).getMd5());  // Verify simulation.
@@ -322,7 +322,7 @@ public class MediaMetadataStoreTest {
 		callIdForFile(f);
 		// Simulate old DB with no mimeType values.
 		try (final WritableMediaDb w = this.undertest.getMediaDb().getWritable()) {
-			w.updateFileData(f, new FileData(f.length(), f.lastModified(), "sha1", "md5", null, "some-id", BigInteger.ZERO, false));
+			w.updateFileData(f, new FileData(f.length(), f.lastModified(), "sha1", "md5", null, "some-id", BigInteger.ZERO, 0, false));
 			w.commit();
 		}
 		assertEquals(null, getFileData(f).getMimeType());  // Verify simulation.
@@ -336,6 +336,17 @@ public class MediaMetadataStoreTest {
 		final Runnable cb = mock(Runnable.class);
 		this.undertest.putCallbackInQueue(cb);
 		verify(cb).run();
+	}
+
+	@Test
+	public void itStoresAndUpdatesCollection() throws Exception {
+		final File f1 = mockMediaFile("media-1.ext");
+		callIdForFile(f1, BigInteger.ZERO, "my collection");
+
+		final int colId = this.undertest.getMediaDb().readIdForCollection("my collection");
+		assertTrue(colId > 0);
+		final FileData data = this.undertest.getMediaDb().getFileData(f1);
+		assertEquals(colId, data.getCollection());
 	}
 
 	@Test

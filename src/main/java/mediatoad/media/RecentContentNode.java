@@ -26,7 +26,7 @@ public class RecentContentNode extends ContentNode {
 				ContentGroup.RECENT.getId(),
 				ContentGroup.ROOT.getId(),
 				ContentGroup.RECENT.getHumanName(),
-				null, null, null, null,
+				null, null, null, null, null,
 				new TreeSet<>(ContentItem.Order.MODIFIED_DESC));
 		this.recent = (NavigableSet<ContentItem>) this.items;
 	}

@@ -107,14 +107,17 @@ public class MediaIndex implements FileListener {
 
 
 		final BigInteger authId;
+		final String collection;
 		if (format.getContentGroup() == ContentGroup.SUBTITLES) {
 			authId = BigInteger.ZERO;
+			collection = null;
 		} else {
 			final ContentNode dirContainer = dirToContentNode(rootDir, file.getParentFile(), format);
 			authId = dirContainer.getAuthId();
+			collection = dirContainer.getCollection();
 		}
 
-		this.mediaId.contentIdAsync(format.getContentGroup(), file, authId, new MediaIdCallback() {
+		this.mediaId.contentIdAsync(format.getContentGroup(), file, authId, collection, new MediaIdCallback() {
 			@Override
 			public void onResult(final String itemId) throws IOException {
 				// If ID has changed, remove and re-add.
@@ -223,14 +226,13 @@ public class MediaIndex implements FileListener {
 	}
 
 	private ContentNode makeFormatContainerOnTree(final ContentNode parentNode, final ContentGroup group) throws IOException {
-		return makeContainerOnTree(parentNode, group.getId(), group.getHumanName(), null, null, null);
+		return makeContainerOnTree(parentNode, group.getId(), group.getHumanName(), null, null);
 	}
 
 	private ContentNode makeDirContainerOnTree(final ContentGroup contentGroup, final ContentNode parentContainer,
 			final String id, final File dir, final String path) throws IOException {
 		final ContentNode parentNode = this.contentTree.getNode(parentContainer.getId());
-		final String sortName = dir.getAbsolutePath().toLowerCase();
-		final ContentNode dirContainer = makeContainerOnTree(parentNode, id, dir.getName(), sortName, dir, path);
+		final ContentNode dirContainer = makeContainerOnTree(parentNode, id, dir.getName(), dir, path);
 
 		findArtItem(dir, contentGroup, dirContainer, new AsyncCallback<ContentItem, IOException>() {
 			@Override
@@ -293,7 +295,7 @@ public class MediaIndex implements FileListener {
 	 * If it already exists it will return the existing instance.
 	 */
 	private ContentNode makeContainerOnTree(final ContentNode parentNode, final String id, final String title,
-			final String sortName, final File file, final String path) throws IOException {
+			final File file, final String path) throws IOException {
 		final ContentNode existingNode = this.contentTree.getNode(id);
 		if (existingNode != null) return existingNode;
 
@@ -301,8 +303,10 @@ public class MediaIndex implements FileListener {
 		final String modTitle = authList != null && !authList.equals(parentNode.getAuthList()) && authList.getAccessType() != AccessType.DEFAULT_ALL_USERS
 				? title + " (restricted)"
 				: title;
+		final String collection = file != null ? MediaCollections.forDir(file) : null;
+		final String sortName = file != null ? file.getAbsolutePath().toLowerCase() : null;
 
-		final ContentNode newNode = new ContentNode(id, parentNode.getId(), modTitle, file, path, authList, sortName);
+		final ContentNode newNode = new ContentNode(id, parentNode.getId(), modTitle, file, path, authList, collection, sortName);
 		if (parentNode.addNodeIfAbsent(newNode)) {
 			this.contentTree.addNode(newNode);
 			return newNode;
@@ -315,7 +319,7 @@ public class MediaIndex implements FileListener {
 
 	private void makeItemInContainer(final MediaFormat format, final ContentNode parent, final File file,
 			final String title, final Runnable onComplete) throws IOException {
-		this.mediaId.contentIdAsync(format.getContentGroup(), file, parent.getAuthId(), new MediaIdCallback() {
+		this.mediaId.contentIdAsync(format.getContentGroup(), file, parent.getAuthId(), parent.getCollection(), new MediaIdCallback() {
 			@Override
 			public void onResult(final String itemId) throws IOException {
 				final boolean added = makeItemInContainer(format, parent, file, title, itemId);
@@ -392,7 +396,7 @@ public class MediaIndex implements FileListener {
 			return;
 		}
 
-		this.mediaId.contentIdAsync(mediaContentGroup, artFile, node.getAuthId(), new MediaIdCallback() {
+		this.mediaId.contentIdAsync(mediaContentGroup, artFile, node.getAuthId(), node.getCollection(), new MediaIdCallback() {
 			@Override
 			public void onResult(final String artId) throws IOException {
 				final ContentItem artItem = new ContentItem(artId, node.getId(), artFile.getName(), artFile, artFormat);
@@ -410,7 +414,7 @@ public class MediaIndex implements FileListener {
 	private void attachSubtitlesToItem(final File subtitlesFile, final MediaFormat subtitlesFormat,
 			final Runnable onComplete) throws IOException {
 		// Note that contentIdAsync() is used for a dir here to preserve ordering of events.
-		this.mediaId.contentIdAsync(ContentGroup.VIDEO, subtitlesFile.getParentFile(), null, new MediaIdCallback() {
+		this.mediaId.contentIdAsync(ContentGroup.VIDEO, subtitlesFile.getParentFile(), null, null, new MediaIdCallback() {
 			@Override
 			public void onResult(final String dirNodeId) throws IOException {
 				final ContentNode dirNode = MediaIndex.this.contentTree.getNode(dirNodeId);
@@ -472,7 +476,7 @@ public class MediaIndex implements FileListener {
 			final Runnable onComplete) throws IOException {
 		// TODO actually look up the ContentNode and get the real auth value.
 		// For now exposing subtitles to people who guess their ID is not a big deal.
-		this.mediaId.contentIdAsync(subtitlesFormat.getContentGroup(), subtitlesFile, BigInteger.ZERO, new MediaIdCallback() {
+		this.mediaId.contentIdAsync(subtitlesFormat.getContentGroup(), subtitlesFile, BigInteger.ZERO, null, new MediaIdCallback() {
 			@Override
 			public void onResult(final String subtitlesId) throws IOException {
 				final ContentItem subtitlesItem = new ContentItem(subtitlesId, item.getParentId(), subtitlesFile.getName(), subtitlesFile, subtitlesFormat);
@@ -493,7 +497,7 @@ public class MediaIndex implements FileListener {
 	private void removeSubtitlesFromItem(final ContentItem item, final File subtitlesFile, final MediaFormat subtitlesFormat,
 			final Runnable onComplete) throws IOException {
 		// OK to use fake auth value here cos the file is being removed anyway.
-		this.mediaId.contentIdAsync(subtitlesFormat.getContentGroup(), subtitlesFile, BigInteger.ZERO, new MediaIdCallback() {
+		this.mediaId.contentIdAsync(subtitlesFormat.getContentGroup(), subtitlesFile, BigInteger.ZERO, null, new MediaIdCallback() {
 			@Override
 			public void onResult(final String subtitlesId) throws IOException {
 				if (item.removeAttachmetById(subtitlesId)) {

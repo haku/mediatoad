@@ -10,7 +10,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -21,6 +23,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.text.StringEscapeUtils;
 
 import com.github.mustachejava.Mustache;
@@ -175,9 +178,12 @@ public class DirServlet extends HttpServlet {
 		}
 
 		genTimer.startSection("scope");
-		final ResultGroupScope resultScope = new ResultGroupScope(listTitle, null, nextPagePath, pageScope);
+		final List<ResultGroupScope> collections = new ArrayList<>();
+		final ResultGroupScope resultScope = new ResultGroupScope("Ungrouped", null, nextPagePath, pageScope);
 		final NodeIndexScope nodeIndexScope = new NodeIndexScope(
+				listTitle,
 				favouritesScope,
+				collections,
 				resultScope,
 				!isRoot,
 				this.db != null && ReqAttr.ALLOW_EDIT_DIR_PREFS.get(req),
@@ -188,7 +194,7 @@ public class DirServlet extends HttpServlet {
 				node.getFile() != null ? node.getFile().getName() : node.getTitle(),
 				FileHelper.readableFileSize(nodeTotalFileLength));
 
-		appendNodes(resultScope, nodesUserHasAuth);
+		appendCollectionsAndNodes(collections, resultScope, nodesUserHasAuth, pageScope);
 
 		genTimer.startSection("thumbs");
 		final String linkQuery = "?" + ItemServlet.PARAM_NODE_ID + "=" + node.getId()
@@ -226,6 +232,30 @@ public class DirServlet extends HttpServlet {
 		}
 		listTitle += ")";
 		return listTitle;
+	}
+
+	private static void appendCollectionsAndNodes(
+			final List<ResultGroupScope> colScopes,
+			final ResultGroupScope defScope,
+			final List<ContentNode> nodes,
+			final PageScope pageScope) {
+		final Map<String, List<ContentNode>> cols = nodes.stream()
+				.collect(Collectors.groupingBy(n -> StringUtils.stripToEmpty(n.getCollection()), TreeMap::new, Collectors.toList()));
+		if (cols.size() <= 1) {
+			appendNodes(defScope, nodes);
+			return;
+		}
+
+		for (final Entry<String, List<ContentNode>> c : cols.entrySet()) {
+			if ("".equals(c.getKey())) {
+				appendNodes(defScope, c.getValue());
+			}
+			else {
+				final ResultGroupScope group = new ResultGroupScope(c.getKey(), null, null, pageScope);
+				appendNodes(group, c.getValue());
+				colScopes.add(group);
+			}
+		}
 	}
 
 	private static void appendNodes(final ResultGroupScope scope, final List<ContentNode> nodes) {

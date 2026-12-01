@@ -1,6 +1,6 @@
 {{<page}}
 	{{$body}}
-	<h3>{{results.group_title}}</h3>
+	<h3>{{title}}</h3>
 	{{^is_sort_modified}}
 	<div class="link_row">
 		<span class="right">
@@ -9,17 +9,36 @@
 	</div>
 	{{/is_sort_modified}}
 
-	<ul>
-		{{#favourites.list_items}}
-		<li><a href="{{item_path}}"{{#autofocus}} autofocus{{/autofocus}}>{{title}}</a></li>
-		{{/favourites.list_items}}
-	</ul>
+	{{#has_favourites}}
+	<div class="group">
+		<h4>{{favourites.group_title}}</h4>
+		<ul class="items">
+			{{#favourites.list_items}}
+			<li><a href="{{item_path}}"{{#autofocus}} autofocus{{/autofocus}}>{{title}}</a></li>
+			{{/favourites.list_items}}
+		</ul>
+	</div>
+	{{/has_favourites}}
 
-	<ul>
-		{{#results.list_items}}
-		<li><a href="{{item_path}}"{{#autofocus}} autofocus{{/autofocus}}>{{title}}</a>{{#size}} [<a href="{{file_path}}" download="{{title}}">{{size}}</a>]{{/size}}{{#duration}} ({{duration}}){{/duration}}</li>
-		{{/results.list_items}}
-	</ul>
+	{{#collections}}
+	<div class="group">
+		<h4>{{group_title}}</h4>
+		<ul class="items">
+			{{#list_items}}
+			<li><a href="{{item_path}}"{{#autofocus}} autofocus{{/autofocus}}>{{title}}</a>{{#size}} [<a href="{{file_path}}" download="{{title}}">{{size}}</a>]{{/size}}{{#duration}} ({{duration}}){{/duration}}</li>
+			{{/list_items}}
+		</ul>
+	</div>
+	{{/collections}}
+
+	<div class="group">
+		{{#has_collections}}<h4>{{results.group_title}}</h4>{{/has_collections}}
+		<ul class="items">
+			{{#results.list_items}}
+			<li><a href="{{item_path}}"{{#autofocus}} autofocus{{/autofocus}}>{{title}}</a>{{#size}} [<a href="{{file_path}}" download="{{title}}">{{size}}</a>]{{/size}}{{#duration}} ({{duration}}){{/duration}}</li>
+			{{/results.list_items}}
+		</ul>
+	</div>
 
 	<div class="thumbnails">
 		{{#results.thumbs}}

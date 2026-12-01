@@ -15,17 +15,19 @@ class FileTask {
 	private final Action action;
 	private final File file;
 	private final BigInteger auth;
+	private final String collection;
 	private final MediaIdCallback callback;
 	private final FileData newFileData;
 	private final Runnable genericCallback;
 
-	public FileTask(final File file, final BigInteger auth, final MediaIdCallback callback) {
+	public FileTask(final File file, final BigInteger auth, final String collection, final MediaIdCallback callback) {
 		if (file == null) throw new IllegalArgumentException("file can not be null.");
 		if (auth == null) throw new IllegalArgumentException("auth can not be null, use 0 instead.");
 		if (callback == null) throw new IllegalArgumentException("callback can not be null.");
 		this.action = Action.ID;
 		this.file = file;
 		this.auth = auth;
+		this.collection = collection;
 		this.callback = callback;
 		this.newFileData = null;
 		this.genericCallback = null;
@@ -35,6 +37,7 @@ class FileTask {
 		this.action = Action.GONE;
 		this.file = file;
 		this.auth = null;
+		this.collection = null;
 		this.callback = null;
 		this.newFileData = null;
 		this.genericCallback = null;
@@ -44,15 +47,24 @@ class FileTask {
 		this.action = null;
 		this.file = null;
 		this.auth = null;
+		this.collection = null;
 		this.callback = null;
 		this.newFileData = null;
 		this.genericCallback = callback;
 	}
 
-	private FileTask(final Action action, final File file, final BigInteger auth, final MediaIdCallback callback, final FileData newFileData, final Runnable genericCallback) {
+	private FileTask(
+			final Action action,
+			final File file,
+			final BigInteger auth,
+			final String collection,
+			final MediaIdCallback callback,
+			final FileData newFileData,
+			final Runnable genericCallback) {
 		this.action = action;
 		this.file = file;
 		this.auth = auth;
+		this.collection = collection;
 		this.callback = callback;
 		this.newFileData = newFileData;
 		this.genericCallback = genericCallback;
@@ -70,6 +82,10 @@ class FileTask {
 		return this.auth;
 	}
 
+	public String getCollection() {
+		return this.collection;
+	}
+
 	public MediaIdCallback getCallback() {
 		return this.callback;
 	}
@@ -83,7 +99,7 @@ class FileTask {
 	}
 
 	public FileTask withNewFileData(final FileData data) {
-		return new FileTask(this.action, this.file, this.auth, this.callback, data, this.genericCallback);
+		return new FileTask(this.action, this.file, this.auth, this.collection, this.callback, data, this.genericCallback);
 	}
 
 	@Override

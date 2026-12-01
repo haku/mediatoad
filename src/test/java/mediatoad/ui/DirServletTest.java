@@ -183,6 +183,33 @@ public class DirServletTest {
 	}
 
 	@Test
+	public void itShowsCollections() throws Exception {
+		this.mockContent.addMockDir("idB0", "BBBB");
+		this.mockContent.addMockDir("idA0", "AAAAAA");
+		this.mockContent.addMockDir("idnocol");
+
+		this.req.setPathInfo("/" + ContentGroup.ROOT.getId());
+		this.undertest.doGet(this.req, this.resp);
+		assertEquals(200, this.resp.getStatus());
+
+		final String page = this.resp.getOutputAsString();
+		assertThat(page, containsString(
+				"<div class=\"group\">\n"
+				+ "		<h4>AAAAAA</h4>\n"
+				+ "		<ul class=\"items\">\n"
+				+ "			<li><a href=\"../d/idA0\" autofocus>idA0</a></li>\n"
+				+ "		</ul>\n"
+				+ "	</div>\n"
+				+ "	<div class=\"group\">\n"
+				+ "		<h4>BBBB</h4>\n"
+				+ "		<ul class=\"items\">\n"
+				+ "			<li><a href=\"../d/idB0\" autofocus>idB0</a></li>\n"
+				+ "		</ul>\n"
+				+ "	</div>"));
+		assertThat(page, containsString("<li><a href=\"../d/idnocol\">idnocol</a></li>"));
+	}
+
+	@Test
 	public void itPaginates() throws Exception {
 		final List<ContentNode> mockDirs = this.mockContent.givenMockDirs(1);
 		final ContentNode mockDir = mockDirs.get(0);

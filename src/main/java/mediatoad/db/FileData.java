@@ -11,6 +11,10 @@ import mediatoad.util.HashHelper.Md5AndSha1;
 
 public class FileData {
 
+	// AUTOINCREMENT starts at 1 https://sqlite.org/autoinc.html
+	public static int DEFAULT_COLLECTION = 0;
+	public static int UNKNOWN_COLLECTION = -1;
+
 	private final long size;
 	private final long modified;
 	private final String hash;
@@ -18,6 +22,7 @@ public class FileData {
 	private final String mimeType;
 	private final String id;
 	private final BigInteger auth;
+	private final int collection;
 	private final boolean missing;
 
 	public FileData (final long size, final long modified, final String hash, final String md5, final String mimeType) {
@@ -31,10 +36,20 @@ public class FileData {
 		this.mimeType = mimeType;
 		this.id = null;
 		this.auth = null;
+		this.collection = DEFAULT_COLLECTION;
 		this.missing = false;
 	}
 
-	public FileData (final long size, final long modified, final String hash, final String md5, final String mimeType, final String id, final BigInteger auth, final boolean missing) {
+	public FileData(
+			final long size,
+			final long modified,
+			final String hash,
+			final String md5,
+			final String mimeType,
+			final String id,
+			final BigInteger auth,
+			final int collection,
+			final boolean missing) {
 		if (size < 0) throw new IllegalArgumentException("Invalid size: " + size);
 		if (hash == null || hash.length() < 1) throw new IllegalArgumentException("Invalid hash: " + hash);
 		if (mimeType != null && mimeType.length() == 0) throw new IllegalArgumentException("Mime type can not be empty string.");
@@ -46,6 +61,7 @@ public class FileData {
 		this.mimeType = mimeType;
 		this.id = id;
 		this.auth = auth;
+		this.collection = collection;
 		this.missing = missing;
 	}
 
@@ -74,6 +90,10 @@ public class FileData {
 		return Objects.equals(this.auth, authToCompareTo);
 	}
 
+	public int getCollection() {
+		return this.collection;
+	}
+
 	public boolean isMissing() {
 		return this.missing;
 	}
@@ -88,22 +108,22 @@ public class FileData {
 
 	public FileData withId (final String newId) {
 		if (this.id != null) throw new IllegalStateException("ID already set.");
-		return new FileData(this.size, this.modified, this.hash, this.md5, this.mimeType, newId, this.auth, this.missing);
+		return new FileData(this.size, this.modified, this.hash, this.md5, this.mimeType, newId, this.auth, this.collection, this.missing);
 	}
 
 	public FileData withMd5 (final String newMd5) {
 		if (this.md5 != null) throw new IllegalStateException("MD5 already set.");
-		return new FileData(this.size, this.modified, this.hash, newMd5, this.mimeType, this.id, this.auth, this.missing);
+		return new FileData(this.size, this.modified, this.hash, newMd5, this.mimeType, this.id, this.auth, this.collection, this.missing);
 	}
 
 	public FileData withMimeType (final String newMimeType) {
 		if (this.mimeType != null) throw new IllegalStateException("Mime type already set.");
-		return new FileData(this.size, this.modified, this.hash, this.md5, newMimeType, this.id, this.auth, this.missing);
+		return new FileData(this.size, this.modified, this.hash, this.md5, newMimeType, this.id, this.auth, this.collection, this.missing);
 	}
 
 	public FileData withNewId (final String newId) {
 		if (this.id == null) throw new IllegalStateException("ID not already set.");
-		return new FileData(this.size, this.modified, this.hash, this.md5, this.mimeType, newId, this.auth, this.missing);
+		return new FileData(this.size, this.modified, this.hash, this.md5, this.mimeType, newId, this.auth, this.collection, this.missing);
 	}
 
 	public static FileData forFile (final File file) throws IOException {

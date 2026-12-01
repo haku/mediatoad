@@ -70,6 +70,25 @@ input, button {
   justify-content: flex-end;
 }
 
+ul.items:not(:has(*)) {
+  display: none;
+}
+ul.items {
+  margin: 1em 0 1em 1em;
+  padding-inline-start: 1em;
+}
+.group {
+  margin: 1em 0 1em 0;
+}
+.group h4 {
+  margin: 0 0 0 1em;
+  font-weight: normal;
+  font-size: 90%;
+}
+.group ul {
+  margin: 0 0 0 1em;
+}
+
 .tag_row {
   margin: 1em 0;
   text-align: center;

@@ -160,7 +160,7 @@ public class MockMediaMetadataStore extends MediaMetadataStore {
 		FileUtils.writeByteArrayToFile(mediaFile, fileContent);
 
 		final StoringMediaIdCallback cb = new StoringMediaIdCallback();
-		idForFile(mediaFile, auth, cb);
+		idForFile(mediaFile, auth, null, cb);
 		waitForEmptyQueue();
 		final String fileId = cb.getMediaId();
 
@@ -242,7 +242,7 @@ public class MockMediaMetadataStore extends MediaMetadataStore {
 			final File mediaFile = File.createTempFile("mock_media_" + nameFragment, nameSuffex, dir);
 
 			final CompletableFuture<String> future = new CompletableFuture<>();
-			idForFile(mediaFile, auth, new MediaIdCallback() {
+			idForFile(mediaFile, auth, null, new MediaIdCallback() {
 				@Override
 				public void onResult(final String mediaId) throws IOException {
 					Batch.this.dbWrites.add((w) -> {

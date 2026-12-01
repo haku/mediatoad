@@ -26,6 +26,7 @@ public class ContentNode extends AbstractContent {
 	private final File file;
 	private final String path;
 	private final AuthList authList;
+	private final String collection;
 
 	private final List<ContentNode> nodes = new ArrayList<>();
 	protected final Collection<ContentItem> items;
@@ -34,19 +35,37 @@ public class ContentNode extends AbstractContent {
 	private volatile long lastModified = 0L;
 
 	public ContentNode (final String id, final String parentId, final String title, final String sortKey) {
-		this(id, parentId, title, null, null, null, sortKey);
+		this(id, parentId, title, null, null, null, null, sortKey);
 	}
 
-	public ContentNode (final String id, final String parentId, final String title, final File dir, final String path, final AuthList authList, final String sortKey) {
-		this(id, parentId, title, dir, path, authList, sortKey, new ArrayList<>());
+	public ContentNode(
+			final String id,
+			final String parentId,
+			final String title,
+			final File dir,
+			final String path,
+			final AuthList authList,
+			final String collection,
+			final String sortKey) {
+		this(id, parentId, title, dir, path, authList, collection, sortKey, new ArrayList<>());
 	}
 
-	protected ContentNode (final String id, final String parentId, final String title, final File dir, final String path, final AuthList authList, final String sortKey, final Collection<ContentItem> itemsCollection) {
+	protected ContentNode(
+			final String id,
+			final String parentId,
+			final String title,
+			final File dir,
+			final String path,
+			final AuthList authList,
+			final String collection,
+			final String sortKey,
+			final Collection<ContentItem> itemsCollection) {
 		super(id, parentId, title);
 		if (parentId == null)  throw new IllegalArgumentException("parentId must not be null.");
 		this.file = dir;
 		this.path = path;
 		this.authList = authList;
+		this.collection = collection;
 		this.sortKey = sortKey;
 		this.items = itemsCollection;
 		reload();
@@ -75,10 +94,6 @@ public class ContentNode extends AbstractContent {
 		if (this.authList == null) return false;
 		if (user == null) return false;
 		return this.authList.hasUserWithPermission(user.getUsername(), permission);
-	}
-
-	public String getSortKey() {
-		return this.sortKey;
 	}
 
 	public List<ContentNode> nodesUserHasAuth(final User user) {
@@ -113,6 +128,14 @@ public class ContentNode extends AbstractContent {
 				consumer.accept(item);
 			}
 		}
+	}
+
+	public String getCollection() {
+		return this.collection;
+	}
+
+	public String getSortKey() {
+		return this.sortKey;
 	}
 
 	@SuppressFBWarnings(value = "EI_EXPOSE_REP2")

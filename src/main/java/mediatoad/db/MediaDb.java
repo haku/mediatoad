@@ -58,12 +58,14 @@ public class MediaDb {
 				+ "auth STRING NOT NULL DEFAULT '0', "
 				+ "missing INT(1) NOT NULL DEFAULT 0, "
 				+ "md5 STRING, "
-				+ "mimetype STRING"
+				+ "mimetype STRING, "
+				+ "collection INT"
 				+ ");");
 		Sqlite.addColumnIfMissing(this.dbConn, "files", "auth", "STRING NOT NULL DEFAULT '0'");
 		Sqlite.addColumnIfMissing(this.dbConn, "files", "missing", "INT(1) NOT NULL DEFAULT 0");
 		Sqlite.addColumnIfMissing(this.dbConn, "files", "md5", "STRING");
 		Sqlite.addColumnIfMissing(this.dbConn, "files", "mimetype", "STRING");
+		Sqlite.addColumnIfMissing(this.dbConn, "files", "collection", "INT");
 		executeSql("CREATE INDEX IF NOT EXISTS files_id_auth_mimetype_missing_idx ON files (id,auth,mimetype,missing);");
 		executeSql("CREATE INDEX IF NOT EXISTS files_hash_idx ON files (hash);");
 
@@ -83,6 +85,12 @@ public class MediaDb {
 				+ "id STRING NOT NULL"
 				+ ");");
 		executeSql("CREATE INDEX IF NOT EXISTS hashes_idx ON hashes (id);");
+
+		executeSql("CREATE TABLE IF NOT EXISTS collections ("
+				+ "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+				+ "name STRING NOT NULL, "
+				+ "UNIQUE(name)"
+				+ ");");
 
 		// size column is used to check freshness, as it would be very hard to change these values without changing the file size.
 		executeSql("CREATE TABLE IF NOT EXISTS infos ("
@@ -195,7 +203,7 @@ public class MediaDb {
 	}
 
 	protected static FileData readFileDataFromConn(final Connection conn, final File file) throws SQLException {
-		try (final PreparedStatement st = conn.prepareStatement("SELECT size, modified, hash, md5, mimetype, id, auth, missing FROM files WHERE file=?;")) {
+		try (final PreparedStatement st = conn.prepareStatement("SELECT size, modified, hash, md5, mimetype, id, auth, collection, missing FROM files WHERE file=?;")) {
 			st.setString(1, file.getAbsolutePath());
 			st.setMaxRows(2);
 			try (final ResultSet rs = st.executeQuery()) {
@@ -208,7 +216,8 @@ public class MediaDb {
 						rs.getString(5),
 						rs.getString(6),
 						new BigInteger(rs.getString(7), 16),
-						rs.getInt(8) != 0);
+						rs.getInt(8),
+						rs.getInt(9) != 0);
 				if (rs.next()) throw new SQLException("Query for file '" + file.getAbsolutePath() + "' retured more than one result.");
 				return fileData;
 			}
@@ -258,6 +267,33 @@ public class MediaDb {
 			}
 		}
 		return ret;
+	}
+
+//	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+	// Collections.
+
+	/**
+	 * Returns -1 for not found.
+	 */
+	public int readIdForCollection(final String collectionName) throws SQLException {
+		return readIdForCollectionFromConn(this.dbConn, collectionName);
+	}
+
+	// TODO does this need a cache?  would require passing the MediaDb instance to WritabelMediaDb.
+
+	protected static int readIdForCollectionFromConn(final Connection conn, final String collectionName) throws SQLException {
+		if (collectionName == null) return FileData.DEFAULT_COLLECTION;
+
+		if (collectionName.length() < 1 || collectionName.strip().length() != collectionName.length()) {
+			throw new IllegalArgumentException("Invalid collection name.");
+		}
+
+		try (final PreparedStatement st = conn.prepareStatement("SELECT id FROM collections WHERE name=?")) {
+			st.setString(1, collectionName);
+			try (final ResultSet rs = st.executeQuery()) {
+				return rs.next() ? rs.getInt(1) : FileData.UNKNOWN_COLLECTION;
+			}
+		}
 	}
 
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

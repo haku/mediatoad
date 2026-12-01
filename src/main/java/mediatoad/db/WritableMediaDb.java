@@ -43,7 +43,7 @@ public class WritableMediaDb implements Closeable {
 
 	private final Set<String> fileIdsWithChangedTags = new HashSet<>();
 
-	protected WritableMediaDb(final Connection conn, final AtomicLong writeCounter, Consumer<Collection<String>> tagChangeListener) throws SQLException {
+	protected WritableMediaDb(final Connection conn, final AtomicLong writeCounter, final Consumer<Collection<String>> tagChangeListener) throws SQLException {
 		if (conn.getAutoCommit()) {
 			throw new IllegalArgumentException("AutoCommit must not be enabled.");
 		}
@@ -63,7 +63,7 @@ public class WritableMediaDb implements Closeable {
 				this.conn.close();
 			}
 		}
-		catch (SQLException e) {
+		catch (final SQLException e) {
 			throw new IOException(e.getMessage(), e);
 		}
 	}
@@ -299,6 +299,39 @@ public class WritableMediaDb implements Closeable {
 				}
 				return ret;
 			}
+		}
+	}
+
+//	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+	// Collections.
+
+	protected int idForCollection(final String collectionName) throws SQLException {
+		final int existing = MediaDb.readIdForCollectionFromConn(this.conn, collectionName);
+		if (existing >= FileData.DEFAULT_COLLECTION) return existing;
+
+		assertNotCommitted();
+		try (final PreparedStatement st = this.conn.prepareStatement("INSERT INTO collections (name) VALUES (?) RETURNING id")) {
+			st.setString(1, collectionName);
+			try (final ResultSet rs = st.executeQuery()) {
+				if (!rs.next()) throw new SQLException("No result for upserting collection name: " + collectionName);
+				return rs.getInt(1);
+			}
+		}
+		catch (final SQLException e) {
+			throw new SQLException(String.format("Failed to upsert collection name: " + collectionName), e);
+		}
+	}
+
+	protected void updateFileCollection(final File file, final int collectionId) throws SQLException {
+		assertNotCommitted();
+		try (final PreparedStatement st = this.conn.prepareStatement("UPDATE files SET collection=? WHERE file=?")) {
+			st.setInt(1, collectionId);
+			st.setString(2, file.getAbsolutePath());
+			final int n = st.executeUpdate();
+			if (n < 1) throw new SQLException("No update occured updating collection for '" + file.getAbsolutePath() + "'.");
+		}
+		catch (final SQLException e) {
+			throw new SQLException(String.format("Failed to update collection for file %s to \"%s\".", file, collectionId), e);
 		}
 	}
 

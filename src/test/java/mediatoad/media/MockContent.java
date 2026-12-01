@@ -97,18 +97,26 @@ public class MockContent {
 	}
 
 	public ContentNode addMockDir (final String id) throws IOException {
-		return addMockDir(id, this.contentTree.getRootNode(), null);
+		return addMockDir(id, this.contentTree.getRootNode(), null, null);
 	}
 
 	public ContentNode addMockDir (final String id, final ContentNode parent) throws IOException {
-		return addMockDir(id, parent, null);
+		return addMockDir(id, parent, null, null);
 	}
 
 	public ContentNode addMockDir (final String id, final AuthList authlist) throws IOException {
-		return addMockDir(id, this.contentTree.getRootNode(), authlist);
+		return addMockDir(id, this.contentTree.getRootNode(), authlist, null);
+	}
+
+	public ContentNode addMockDir (final String id, final String collection) throws IOException {
+		return addMockDir(id, this.contentTree.getRootNode(), null, collection);
 	}
 
 	public ContentNode addMockDir (final String id, final ContentNode parent, final AuthList authlist) throws IOException {
+		return addMockDir(id, parent, authlist, null);
+	}
+
+	public ContentNode addMockDir (final String id, final ContentNode parent, final AuthList authlist, final String collection) throws IOException {
 		final File dir;
 		final String path;
 		if (this.tmp != null) {
@@ -125,7 +133,7 @@ public class MockContent {
 			path = null;
 		}
 
-		final ContentNode node = new ContentNode(id.replace(" ", ""), parent.getId(), id, dir, path, authlist, null);
+		final ContentNode node = new ContentNode(id.replace(" ", ""), parent.getId(), id, dir, path, authlist, collection, null);
 		this.contentTree.addNode(node);
 		parent.addNodeIfAbsent(node);
 		return node;

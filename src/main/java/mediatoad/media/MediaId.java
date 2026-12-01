@@ -10,7 +10,7 @@ import mediatoad.util.HashHelper;
 public class MediaId {
 
 	private interface Ider {
-		void idForFile (final ContentGroup type, final File file, final BigInteger auth, final MediaIdCallback callback) throws IOException;
+		void idForFile (final ContentGroup type, final File file, final BigInteger auth, final String collection, final MediaIdCallback callback) throws IOException;
 		void fileGoneAsync(final File file);
 		void putCallbackInQueue(Runnable callback);
 	}
@@ -26,8 +26,8 @@ public class MediaId {
 		return transientContentId(type, file);
 	}
 
-	public void contentIdAsync (final ContentGroup type, final File file, final BigInteger auth, final MediaIdCallback callback) throws IOException {
-		this.impl.idForFile(type, file, auth, callback);
+	public void contentIdAsync (final ContentGroup type, final File file, final BigInteger auth, final String collection, final MediaIdCallback callback) throws IOException {
+		this.impl.idForFile(type, file, auth, collection, callback);
 	}
 
 	public void fileGoneAsync(final File file) {
@@ -47,11 +47,11 @@ public class MediaId {
 		}
 
 		@Override
-		public void idForFile (final ContentGroup type, final File file, final BigInteger auth, final MediaIdCallback callback) throws IOException {
+		public void idForFile (final ContentGroup type, final File file, final BigInteger auth, final String collection, final MediaIdCallback callback) throws IOException {
 			try {
 				if (file.isFile()) {
 					if (auth == null) throw new NullPointerException("ID of a file requires non-null auth.");
-					this.mediaMetadataStore.idForFile(file, auth, callback);
+					this.mediaMetadataStore.idForFile(file, auth, collection, callback);
 				}
 				else {
 					callback.onResult(transientContentId(type, file));
@@ -79,7 +79,7 @@ public class MediaId {
 		public TransientIder () {}
 
 		@Override
-		public void idForFile (final ContentGroup type, final File file, final BigInteger auth, final MediaIdCallback callback) throws IOException {
+		public void idForFile (final ContentGroup type, final File file, final BigInteger auth, final String collection, final MediaIdCallback callback) throws IOException {
 			callback.onResult(transientContentId(type, file));
 		}
 
