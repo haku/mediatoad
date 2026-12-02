@@ -68,14 +68,18 @@ public class DbCache {
 	 * null means loading in progress.
 	 */
 	public List<TagFrequency> dirTopTags(final Set<BigInteger> authIds, final String pathPrefix, final int collectionId) throws SQLException {
-		return readCacheWithTimeout(this.dirTopTags, new CacheKey(authIds, pathPrefix, collectionId));
+		return dirTopTags(authIds, pathPrefix, collectionId, 200);
+	}
+
+	public List<TagFrequency> dirTopTags(final Set<BigInteger> authIds, final String pathPrefix, final int collectionId, final long timeoutMillis) throws SQLException {
+		return readCacheWithTimeout(this.dirTopTags, new CacheKey(authIds, pathPrefix, collectionId), timeoutMillis);
 	}
 
 	/**
 	 * null means loading in progress.
 	 */
 	public List<TagFrequency> searchTopTags(final Set<BigInteger> authIds, final String query) throws SQLException {
-		return readCacheWithTimeout(this.searchTopTags, new CacheKey(authIds, query));
+		return readCacheWithTimeout(this.searchTopTags, new CacheKey(authIds, query), 200);
 	}
 
 	/**
@@ -96,10 +100,10 @@ public class DbCache {
 		this.nodePrefs.invalidate(new CacheKey(null, nodeId));
 	}
 
-	private <T> T readCacheWithTimeout(final LoadingCache<CacheKey, ValueAndVersion<T>> cache, final CacheKey key) throws SQLException {
+	private <T> T readCacheWithTimeout(final LoadingCache<CacheKey, ValueAndVersion<T>> cache, final CacheKey key, final long timeoutMillis) throws SQLException {
 		final ListenableFuture<ValueAndVersion<T>> f = Futures.submit(() -> cache.get(key), this.executor);
 		try {
-			return f.get(200, TimeUnit.MILLISECONDS).value;
+			return f.get(timeoutMillis, TimeUnit.MILLISECONDS).value;
 		}
 		catch (final InterruptedException | TimeoutException e) {
 			return null;  // null indicates loading (empty list returned if no results).

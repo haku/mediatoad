@@ -26,6 +26,7 @@ import com.google.common.collect.ImmutableSet;
 import com.google.protobuf.ByteString;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+import io.grpc.Context;
 import io.grpc.Deadline;
 import io.grpc.Status;
 import io.grpc.stub.ServerCallStreamObserver;
@@ -604,10 +605,16 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 		final List<TagFrequency> results;
 		try {
 			final int collectionId = this.mediaDb.readIdForCollection(collectionName);
-			results = this.dbCache.dirTopTags(authIds, pathPrefix, collectionId);
+			final long remainingMillis = Context.current().getDeadline().timeRemaining(TimeUnit.MILLISECONDS);
+			results = this.dbCache.dirTopTags(authIds, pathPrefix, collectionId, remainingMillis);
 		}
 		catch (final SQLException e) {
 			responseObserver.onError(Status.INTERNAL.withDescription("Failed to read tags from DB.").asRuntimeException());
+			return;
+		}
+
+		if (results == null) {
+			responseObserver.onError(Status.DEADLINE_EXCEEDED.withDescription("Deadline exceeded waiting for query.").asRuntimeException());
 			return;
 		}
 

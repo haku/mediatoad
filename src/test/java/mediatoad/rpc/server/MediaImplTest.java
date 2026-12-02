@@ -7,6 +7,9 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
@@ -18,6 +21,7 @@ import static org.mockito.Mockito.when;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.Collection;
@@ -27,9 +31,12 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import org.apache.commons.io.FileUtils;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -42,6 +49,7 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 
 import io.grpc.Context;
+import io.grpc.Context.CancellableContext;
 import io.grpc.Status.Code;
 import io.grpc.StatusRuntimeException;
 import io.grpc.stub.ServerCallStreamObserver;
@@ -111,6 +119,7 @@ public class MediaImplTest {
 
 	private User user;
 	private Context ctxWithUser;
+	private ScheduledExecutorService schEx;
 
 	@SuppressWarnings("resource")
 	@Before
@@ -126,6 +135,12 @@ public class MediaImplTest {
 
 		this.user = FakeAuth.user();
 		this.ctxWithUser = Context.current().withValue(JwtInterceptor.USER_CONTEXT_KEY, this.user);
+		this.schEx = Executors.newSingleThreadScheduledExecutor();
+	}
+
+	@After
+	public void after() {
+		this.schEx.shutdownNow();
 	}
 
 	private MockContent setupFakeContent() {
@@ -497,17 +512,19 @@ public class MediaImplTest {
 
 	@Test
 	public void itServesTopTags() throws Exception {
+		final Set<BigInteger> authIds = this.contentTree.getAuthSet().authIdsForUser(this.user);
+
 		when(this.mediaDb.readIdForCollection(null)).thenReturn(FileData.UNDEFINED_COLLECTION);
-		when(this.dbCache.dirTopTags(this.contentTree.getAuthSet().authIdsForUser(this.user), null, FileData.UNDEFINED_COLLECTION))
+		when(this.dbCache.dirTopTags(eq(authIds), isNull(), eq(FileData.UNDEFINED_COLLECTION), anyLong()))
 				.thenReturn(List.of(new TagFrequency("foo", 123)));
 
 		final ContentNode node = mockNode("bar");
 		when(node.getFile()).thenReturn(new File("/bar"));
-		when(this.dbCache.dirTopTags(this.contentTree.getAuthSet().authIdsForUser(this.user), "/bar", FileData.UNDEFINED_COLLECTION))
+		when(this.dbCache.dirTopTags(eq(authIds), eq("/bar"), eq(FileData.UNDEFINED_COLLECTION), anyLong()))
 				.thenReturn(List.of(new TagFrequency("bar", 456)));
 
 		when(this.mediaDb.readIdForCollection("The Collection")).thenReturn(864);
-		when(this.dbCache.dirTopTags(this.contentTree.getAuthSet().authIdsForUser(this.user), null, 864))
+		when(this.dbCache.dirTopTags(eq(authIds), isNull(), eq(864), anyLong()))
 				.thenReturn(List.of(new TagFrequency("bat", 789)));
 
 		final Map<TopTagsRequest, TopTagsReply> params = Map.of(
@@ -535,7 +552,9 @@ public class MediaImplTest {
 
 		for (final Entry<TopTagsRequest, TopTagsReply> p : params.entrySet()) {
 			final StreamObserver<TopTagsReply> respObs = mock(StreamObserver.class);
-			this.ctxWithUser.run(() -> this.undertest.topTags(p.getKey(), respObs));
+			try (final CancellableContext ctx = this.ctxWithUser.withDeadlineAfter(10, TimeUnit.SECONDS, this.schEx)) {
+				ctx.run(() -> this.undertest.topTags(p.getKey(), respObs));
+			}
 			verify(respObs).onNext(p.getValue());
 			verify(respObs).onCompleted();
 		}
