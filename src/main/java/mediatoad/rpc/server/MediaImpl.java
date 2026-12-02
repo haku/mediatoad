@@ -171,12 +171,12 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 		final ContentNode node = getNodeCheckingAuth(user, request.getNodeId(), responseObserver);
 		if (node == null) return;
 
-		final String collection = request.hasCollectionName() ? request.getCollectionName() : null;
+		final String collectionName = request.hasCollectionName() ? request.getCollectionName() : null;
 
 		final ListNodeReply.Builder reply = ListNodeReply.newBuilder();
 		reply.setNode(nodeToRpcNode(node));
 		for (final ContentNode n : node.nodesUserHasAuth(user)) {
-			if (collection != null && !collection.equals(n.getCollection())) continue;
+			if (collectionName != null && !collectionName.equals(n.getCollection())) continue;
 			reply.addChild(nodeToRpcNode(n));
 		}
 
@@ -321,7 +321,7 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 				sorts.add(direction(SortColumn.COMPLETE_COUNT, sb.getDirection()));
 				break;
 			default:
-				responseObserver.onError(Status.UNIMPLEMENTED.withDescription("Sort column not implemented.").asRuntimeException());
+				responseObserver.onError(Status.UNIMPLEMENTED.withDescription("Requested sort column not implemented.").asRuntimeException());
 				return;
 			}
 		}
@@ -330,12 +330,14 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 		final User user = JwtInterceptor.USER_CONTEXT_KEY.get();
 		final Set<BigInteger> authIds = this.contentTree.getAuthSet().authIdsForUser(user);
 		final Set<String> authTags = user != null ? user.getAuthTags() : null;
+		final String collectionName = request.hasCollectionName() ? request.getCollectionName() : null;
 
 		final Map<String, List<Tag>> idsToTags;
 		final Map<String, Playback> playbacks;
 		final Map<String, String> hashes;
 		try {
-			idsToTags = DbSearchParser.parseSearchWithTags(request.getQuery(), authIds, authTags, sorts).execute(this.mediaDb, maxResults, 0);
+			final int collectionId = this.mediaDb.readIdForCollection(collectionName);
+			idsToTags = DbSearchParser.parseSearchWithTags(request.getQuery(), authIds, authTags, collectionId, sorts).execute(this.mediaDb, maxResults, 0);
 			hashes = this.mediaDb.getFileHashes(idsToTags.keySet());
 			playbacks = this.mediaDb.getPlayback(idsToTags.keySet());
 		}
@@ -366,10 +368,12 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 
 		final User user = JwtInterceptor.USER_CONTEXT_KEY.get();
 		final Set<BigInteger> authIds = this.contentTree.getAuthSet().authIdsForUser(user);
+		final String collectionName = request.hasCollectionName() ? request.getCollectionName() : null;
 
 		final List<String> ids;
 		try {
-			ids = DbSearchParser.parseSearchForChoose(request.getQuery(), authIds, request.getMethod()).execute(this.mediaDb, request.getCount(), 0);
+			final int collectionId = this.mediaDb.readIdForCollection(collectionName);
+			ids = DbSearchParser.parseSearchForChoose(request.getQuery(), authIds, collectionId, request.getMethod()).execute(this.mediaDb, request.getCount(), 0);
 		}
 		catch (final SQLException e) {
 			responseObserver.onError(Status.INVALID_ARGUMENT.withDescription("Failed to run query: " + e).asRuntimeException());
@@ -599,7 +603,8 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 
 		final List<TagFrequency> results;
 		try {
-			results = this.dbCache.dirTopTags(authIds, pathPrefix, collectionName);
+			final int collectionId = this.mediaDb.readIdForCollection(collectionName);
+			results = this.dbCache.dirTopTags(authIds, pathPrefix, collectionId);
 		}
 		catch (final SQLException e) {
 			responseObserver.onError(Status.INTERNAL.withDescription("Failed to read tags from DB.").asRuntimeException());

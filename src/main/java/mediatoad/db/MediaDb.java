@@ -8,6 +8,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -23,6 +24,9 @@ import java.util.function.Consumer;
 import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteConfig.Encoding;
 import org.sqlite.SQLiteConfig.TransactionMode;
+
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
 
 import mediatoad.util.ExConsumer;
 import mediatoad.util.ExFunction;
@@ -282,15 +286,29 @@ public class MediaDb {
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 	// Collections.
 
+	private final Cache<String, Integer> collectionIdCache = CacheBuilder.newBuilder()
+			.expireAfterAccess(Duration.ofHours(1))
+			.build();
+
 	/**
-	 * Returns -1 for not found.
+	 * returns UNDEFINED_COLLECTION for null.
+	 * throws if not found.
 	 */
 	public int readIdForCollection(final String collectionName) throws SQLException {
-		return readIdForCollectionFromConn(this.dbConn, collectionName);
+		if (collectionName == null) return FileData.UNDEFINED_COLLECTION;
+
+		final Integer cached = this.collectionIdCache.getIfPresent(collectionName);
+		if (cached != null) return cached;
+
+		final int id = readIdForCollectionFromConn(this.dbConn, collectionName);
+		if (id <= FileData.UNDEFINED_COLLECTION) throw new SQLException("Unknown collection name.");
+
+		this.collectionIdCache.put(collectionName, id);
+		return id;
 	}
 
 	protected static int readIdForCollectionFromConn(final Connection conn, final String collectionName) throws SQLException {
-		if (collectionName == null) return FileData.DEFAULT_COLLECTION;
+		if (collectionName == null) return FileData.UNDEFINED_COLLECTION;
 
 		if (collectionName.length() < 1 || collectionName.strip().length() != collectionName.length()) {
 			throw new SQLException("Invalid collection name.");
@@ -299,7 +317,7 @@ public class MediaDb {
 		try (final PreparedStatement st = conn.prepareStatement("SELECT id FROM collections WHERE name=?")) {
 			st.setString(1, collectionName);
 			try (final ResultSet rs = st.executeQuery()) {
-				return rs.next() ? rs.getInt(1) : FileData.UNKNOWN_COLLECTION;
+				return rs.next() ? rs.getInt(1) : FileData.UNDEFINED_COLLECTION;
 			}
 		}
 	}
@@ -407,14 +425,13 @@ public class MediaDb {
 		}
 	}
 
-	public List<TagFrequency> getTopTags(final Set<BigInteger> authIds, final String pathPrefix, final String collectionName, final int countLimit) throws SQLException {
+	public List<TagFrequency> getTopTags(final Set<BigInteger> authIds, final String pathPrefix, final int collectionId, final int countLimit) throws SQLException {
 		final StringBuilder sql = new StringBuilder();
 		sql.append("SELECT DISTINCT tag, COUNT(DISTINCT file_id) AS freq FROM files, tags WHERE id=file_id AND deleted=0 AND cls NOT LIKE '.%' AND missing=0 AND");
 		if (pathPrefix != null) {
 			sql.append(" file LIKE ? ESCAPE ? AND");
 		}
-		final int collectionId = readIdForCollection(collectionName);
-		if (collectionName != null) {
+		if (collectionId >= FileData.DEFAULT_COLLECTION) {
 			sql.append(" collection=? AND");
 		}
 		SqlFragments.appendWhereAuth(sql, authIds);
@@ -428,7 +445,7 @@ public class MediaDb {
 				st.setString(param++, Sqlite.escapeSearch(pathLike) + "%");
 				st.setString(param++, Sqlite.SEARCH_ESC);
 			}
-			if (collectionName != null) {
+			if (collectionId >= FileData.DEFAULT_COLLECTION) {
 				st.setInt(param++, collectionId);
 			}
 			st.setInt(param++, countLimit);

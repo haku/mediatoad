@@ -7,6 +7,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -343,8 +344,15 @@ public class MediaDbTest {
 			w.commit();
 		}
 		assertEquals(id, this.undertest.readIdForCollection("my collection"));
-		assertEquals(-1, this.undertest.readIdForCollection("unknown"));
-		assertEquals(0, this.undertest.readIdForCollection(null));
+		assertEquals(FileData.UNDEFINED_COLLECTION, this.undertest.readIdForCollection(null));  // so that null collection == no filtering.
+
+		try {
+			assertEquals(-1, this.undertest.readIdForCollection("unknown"));
+			fail("expected exception");
+		}
+		catch (final SQLException e) {
+			assertEquals("Unknown collection name.", e.getMessage());
+		}
 	}
 
 	@Test
@@ -388,8 +396,8 @@ public class MediaDbTest {
 			w.mergeTag("id-0", "deleted", "", 1234567890L, true);
 			w.commit();
 		}
-		assertThat(this.undertest.getTopTags(null, null, null, 10), contains(new TagFrequency("tag1", 10)));
-		assertThat(this.undertest.getTopTags(ImmutableSet.of(auth), null, null, 10), contains(new TagFrequency("tag1", 20), new TagFrequency("tag2", 10)));
+		assertThat(this.undertest.getTopTags(null, null, FileData.UNDEFINED_COLLECTION, 10), contains(new TagFrequency("tag1", 10)));
+		assertThat(this.undertest.getTopTags(ImmutableSet.of(auth), null, FileData.UNDEFINED_COLLECTION, 10), contains(new TagFrequency("tag1", 20), new TagFrequency("tag2", 10)));
 	}
 
 	@Test
@@ -408,13 +416,13 @@ public class MediaDbTest {
 			}
 			w.commit();
 		}
-		assertThat(this.undertest.getTopTags(null, null, null, 10), contains(
+		assertThat(this.undertest.getTopTags(null, null, FileData.UNDEFINED_COLLECTION, 10), contains(
 				new TagFrequency("tag3", 7),
 				new TagFrequency("tag2", 6),
 				new TagFrequency("tag1", 5)));
-		assertThat(this.undertest.getTopTags(null, "/media/sub", null, 10), contains(
+		assertThat(this.undertest.getTopTags(null, "/media/sub", FileData.UNDEFINED_COLLECTION, 10), contains(
 				new TagFrequency("tag2", 6)));
-		assertThat(this.undertest.getTopTags(null, "/media/sub2", "My Collection", 10), contains(
+		assertThat(this.undertest.getTopTags(null, "/media/sub2", myCollectionId, 10), contains(
 				new TagFrequency("tag3", 7)));
 	}
 

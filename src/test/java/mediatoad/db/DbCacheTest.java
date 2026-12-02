@@ -40,7 +40,7 @@ public class DbCacheTest {
 
 	@Test
 	public void itReturnsEmptySet() throws Exception {
-		assertEquals(Collections.emptyList(), this.undertest.dirTopTags(Collections.emptySet(), "some/path", null));
+		assertEquals(Collections.emptyList(), this.undertest.dirTopTags(Collections.emptySet(), "some/path", FileData.UNDEFINED_COLLECTION));
 	}
 
 	@Test
@@ -48,35 +48,35 @@ public class DbCacheTest {
 		final String pathPrefix = "/some/media/dir/path";
 
 		final List<TagFrequency> ret1 = Arrays.asList(new TagFrequency("foo", 1));
-		when(this.db.getTopTags(isNull(), eq(pathPrefix), isNull(), anyInt())).thenReturn(ret1);
+		when(this.db.getTopTags(isNull(), eq(pathPrefix), eq(FileData.UNDEFINED_COLLECTION), anyInt())).thenReturn(ret1);
 		when(this.db.getWriteCount()).thenReturn(1L);
 
-		assertEquals(ret1, this.undertest.dirTopTags(null, pathPrefix, null));
-		verify(this.db, times(1)).getTopTags(any(), any(), isNull(), anyInt());
+		assertEquals(ret1, this.undertest.dirTopTags(null, pathPrefix, FileData.UNDEFINED_COLLECTION));
+		verify(this.db, times(1)).getTopTags(any(), any(), eq(FileData.UNDEFINED_COLLECTION), anyInt());
 
 		this.ticker.addTime(1, TimeUnit.HOURS);
-		assertEquals(ret1, this.undertest.dirTopTags(null, pathPrefix, null));
-		verify(this.db, times(1)).getTopTags(any(), any(), isNull(), anyInt());
+		assertEquals(ret1, this.undertest.dirTopTags(null, pathPrefix, FileData.UNDEFINED_COLLECTION));
+		verify(this.db, times(1)).getTopTags(any(), any(), eq(FileData.UNDEFINED_COLLECTION), anyInt());
 
 		final List<TagFrequency> ret2 = Arrays.asList(new TagFrequency("bar", 1));
-		when(this.db.getTopTags(isNull(), eq(pathPrefix), isNull(), anyInt())).thenReturn(ret2);
+		when(this.db.getTopTags(isNull(), eq(pathPrefix), eq(FileData.UNDEFINED_COLLECTION), anyInt())).thenReturn(ret2);
 		when(this.db.getWriteCount()).thenReturn(2L);
 
 		this.ticker.addTime(10, TimeUnit.MINUTES);
-		assertEquals(ret2, this.undertest.dirTopTags(null, pathPrefix, null));
-		verify(this.db, times(2)).getTopTags(any(), any(), isNull(), anyInt());
+		assertEquals(ret2, this.undertest.dirTopTags(null, pathPrefix, FileData.UNDEFINED_COLLECTION));
+		verify(this.db, times(2)).getTopTags(any(), any(), eq(FileData.UNDEFINED_COLLECTION), anyInt());
 	}
 
 	@Test
 	public void itPassesCollectionNameWhenGettingTopTags() throws Exception {
 		final String pathPrefix = "/some/media/dir/path";
-		final String collectionName = "Some Collection";
+		final int collectionId = 143;
 
 		final List<TagFrequency> ret1 = Arrays.asList(new TagFrequency("foo", 1));
-		when(this.db.getTopTags(isNull(), eq(pathPrefix), eq(collectionName), anyInt())).thenReturn(ret1);
+		when(this.db.getTopTags(isNull(), eq(pathPrefix), eq(collectionId), anyInt())).thenReturn(ret1);
 
-		assertEquals(ret1, this.undertest.dirTopTags(null, pathPrefix, collectionName));
-		assertEquals(Collections.emptyList(), this.undertest.dirTopTags(null, pathPrefix, null));
+		assertEquals(ret1, this.undertest.dirTopTags(null, pathPrefix, collectionId));
+		assertEquals(Collections.emptyList(), this.undertest.dirTopTags(null, pathPrefix, FileData.UNDEFINED_COLLECTION));
 	}
 
 	@Test

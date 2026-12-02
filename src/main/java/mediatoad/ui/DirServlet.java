@@ -35,6 +35,7 @@ import mediatoad.auth.ReqAttr;
 import mediatoad.auth.Users.User;
 import mediatoad.db.DbCache;
 import mediatoad.db.DirPrefs;
+import mediatoad.db.FileData;
 import mediatoad.db.MediaDb;
 import mediatoad.db.TagFrequency;
 import mediatoad.db.WritableMediaDb;
@@ -291,7 +292,7 @@ public class DirServlet extends HttpServlet {
 
 		final Set<BigInteger> authIds = this.contentTree.getAuthSet().authIdsForUser(user);
 		try {
-			final List<TagFrequency> topTags = this.dbCache.dirTopTags(authIds, pathPrefix, null);
+			final List<TagFrequency> topTags = this.dbCache.dirTopTags(authIds, pathPrefix, FileData.UNDEFINED_COLLECTION);
 			addTagFrequenciesToScope(resultScope, node, topTags);
 		}
 		catch (final SQLException e) {

@@ -17,6 +17,7 @@ import org.apache.commons.lang3.tuple.Pair;
 
 import com.google.common.collect.ImmutableSet;
 
+import mediatoad.db.FileData;
 import mediatoad.db.MediaDb;
 import mediatoad.db.SqlFragments;
 import mediatoad.db.Sqlite;
@@ -132,33 +133,38 @@ public class DbSearchParser {
 			final Set<String> authTags,
 			final boolean bypassAuthChecks,
 			final List<SortOrder> sorts) {
-		final Pair<String, List<String>> s = makeSearch(allTerms, authIds, authTags, bypassAuthChecks, sorts, false);
-		return new DbSearch(s.getLeft(), s.getRight(), authTags);
+		final int collectionId = FileData.UNDEFINED_COLLECTION;
+		final Pair<String, List<String>> s = makeSearch(allTerms, authIds, authTags, collectionId, bypassAuthChecks, sorts, false);
+		return new DbSearch(s.getLeft(), s.getRight(), authTags, collectionId);
 	}
 
 	public static DbSearchWithTags parseSearchWithTags(
 			final String allTerms,
 			final Set<BigInteger> authIds,
 			final SortOrder sort) {
-		return parseSearchWithTags(allTerms, authIds, null, Collections.singletonList(sort));
+		return parseSearchWithTags(allTerms, authIds, null, FileData.UNDEFINED_COLLECTION, Collections.singletonList(sort));
 	}
 
 	public static DbSearchWithTags parseSearchWithTags(
 			final String allTerms,
 			final Set<BigInteger> authIds,
 			final Set<String> authTags,
+			final int collectionId,
 			final List<SortOrder> sorts) {
-		final Pair<String, List<String>> s = makeSearch(allTerms, authIds, authTags, false, sorts, true);
-		return new DbSearchWithTags(s.getLeft(), s.getRight(), authTags);
+		final Pair<String, List<String>> s = makeSearch(allTerms, authIds, authTags, collectionId, false, sorts, true);
+		return new DbSearchWithTags(s.getLeft(), s.getRight(), authTags, collectionId);
 	}
 
 	private static Pair<String, List<String>> makeSearch(
 			final String allTerms,
 			final Set<BigInteger> authIds,
 			final Set<String> authTags,
+			final int collectionId,
 			final boolean bypassAuthChecks,
 			final List<SortOrder> sorts,
 			final boolean includeTags) {
+		if (bypassAuthChecks && (authIds != null || authTags != null)) throw new IllegalArgumentException();
+
 		if (sorts == null || sorts.size() < 1) throw new IllegalArgumentException("Sort must be specified");
 
 		final boolean hasInfoSort = sorts.stream().anyMatch(s -> INFO_SORTS.contains(s.column()));
@@ -192,6 +198,10 @@ public class DbSearchParser {
 			sql.append(" ) ");
 		}
 
+		if (collectionId >= FileData.DEFAULT_COLLECTION) {
+			sql.append(" AND collection=?");
+		}
+
 		final List<String> terms = QuerySplitter.split(allTerms, MAX_SEARCH_TERMS);
 		appendWhereTerms(sql, terms, authIds);
 
@@ -208,7 +218,7 @@ public class DbSearchParser {
 		return ImmutablePair.of(sql.toString(), terms);
 	}
 
-	public static DbSearch parseSearchForChoose(final String allTerms, final Set<BigInteger> authIds, final ChooseMethod method) {
+	public static DbSearch parseSearchForChoose(final String allTerms, final Set<BigInteger> authIds, final int collectionId, final ChooseMethod method) {
 		final StringBuilder sql = new StringBuilder();
 		sql.append(_SQL_MEDIAFILES_SELECT_WITH_PLAYBACK_TABLE);
 		sql.append(" AND (excluded IS NULL OR excluded=0)");
@@ -246,10 +256,10 @@ public class DbSearchParser {
 			throw new IllegalArgumentException("Method not supported: " + method);
 		}
 
-		return new DbSearch(sql.toString(), terms, null);
+		return new DbSearch(sql.toString(), terms, null, collectionId);
 	}
 
-	public static TagFrequencySearch parseSearchForTags(final String allTerms, final Set<BigInteger> authIds) {
+	public static TagFrequencySearch parseSearchForTags(final String allTerms, final Set<BigInteger> authIds, final int collectionId) {
 		final StringBuilder fileQuery = new StringBuilder(_SQL_MEDIAFILES_SELECT);
 		fileQuery.append(_SQL_AND);
 		SqlFragments.appendWhereAuth(fileQuery, authIds);
@@ -258,7 +268,7 @@ public class DbSearchParser {
 		appendWhereTerms(fileQuery, terms, authIds);
 
 		final String tagQuery = _SQL_TAG_FREQUENCY_SELECT.replace("FILEQUERY", fileQuery.toString());
-		return new TagFrequencySearch(tagQuery, terms, null);
+		return new TagFrequencySearch(tagQuery, terms, null, collectionId);
 	}
 
 	private static void appendWhereTerms (final StringBuilder sql, final List<String> terms, final Set<BigInteger> authIds) {
@@ -371,8 +381,8 @@ public class DbSearchParser {
 	}
 
 	public static class DbSearch extends Search<List<String>> {
-		public DbSearch (final String sql, final List<String> terms, final Set<String> authTags) {
-			super(sql, terms, authTags, true);
+		public DbSearch (final String sql, final List<String> terms, final Set<String> authTags, final int collectionId) {
+			super(sql, terms, authTags, collectionId, true);
 		}
 
 		@Override
@@ -386,8 +396,8 @@ public class DbSearchParser {
 	}
 
 	public static class DbSearchWithTags extends Search<Map<String, List<Tag>>> {
-		public DbSearchWithTags (final String sql, final List<String> terms, final Set<String> authTags) {
-			super(sql, terms, authTags, false);
+		public DbSearchWithTags (final String sql, final List<String> terms, final Set<String> authTags, final int collectionId) {
+			super(sql, terms, authTags, collectionId, false);
 		}
 
 		/**
@@ -426,8 +436,8 @@ public class DbSearchParser {
 	}
 
 	public static class TagFrequencySearch extends Search<List<TagFrequency>> {
-		public TagFrequencySearch (final String sql, final List<String> terms, final Set<String> authTags) {
-			super(sql, terms, authTags, true);
+		public TagFrequencySearch (final String sql, final List<String> terms, final Set<String> authTags, final int collectionId) {
+			super(sql, terms, authTags, collectionId, true);
 		}
 
 		@Override
@@ -445,12 +455,14 @@ public class DbSearchParser {
 		private final String sql;
 		private final List<String> terms;
 		private final Set<String> authTags;
+		private final int collectionId;
 		private final boolean limitQueryRowCount;
 
-		public Search(final String sql, final List<String> terms, final Set<String> authTags, final boolean limitQueryRowCount) {
+		public Search(final String sql, final List<String> terms, final Set<String> authTags, final int collectionId, final boolean limitQueryRowCount) {
 			this.sql = sql;
 			this.terms = terms;
 			this.authTags = authTags;
+			this.collectionId = collectionId;
 			this.limitQueryRowCount = limitQueryRowCount;
 		}
 
@@ -480,6 +492,10 @@ public class DbSearchParser {
 					for (final String tag : this.authTags) {
 						ps.setString(parmIn++, tag);
 					}
+				}
+
+				if (this.collectionId >= FileData.DEFAULT_COLLECTION) {
+					ps.setInt(parmIn++, this.collectionId);
 				}
 
 				for (final String term : this.terms) {

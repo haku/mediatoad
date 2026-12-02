@@ -133,6 +133,7 @@ message SearchRequest {
   string query = 1;
   int32 max_results = 2;
   repeated SortBy sort_by = 3;
+  optional string collection_name = 4;
 }
 message SearchReply {
   repeated MediaItem result = 1;
@@ -165,6 +166,8 @@ message ChooseMediaRequest {
 
   // how many unique files to choose, must be at least 1.
   int32 count = 3;
+
+  optional string collection_name = 4;
 }
 message ChooseMediaReply {
   repeated MediaItem item = 1;

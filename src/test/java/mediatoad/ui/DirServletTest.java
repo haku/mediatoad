@@ -45,6 +45,7 @@ import mediatoad.auth.ReqAttr;
 import mediatoad.auth.Users.User;
 import mediatoad.db.DbCache;
 import mediatoad.db.DirPrefs;
+import mediatoad.db.FileData;
 import mediatoad.db.InMemoryMediaDb;
 import mediatoad.db.MediaDb;
 import mediatoad.db.TagFrequency;
@@ -290,7 +291,7 @@ public class DirServletTest {
 		final List<ContentNode> mockDirs = this.mockContent.givenMockDirs(1);
 		final ContentNode mockDir = mockDirs.get(0);
 
-		when(dbCache.dirTopTags(any(), any(String.class), eq(null))).thenReturn(Arrays.asList(new TagFrequency("foo", 2)));
+		when(dbCache.dirTopTags(any(), any(String.class), eq(FileData.UNDEFINED_COLLECTION))).thenReturn(Arrays.asList(new TagFrequency("foo", 2)));
 
 		this.req.setPathInfo("/" + mockDir.getId());
 		this.undertest.doGet(this.req, this.resp);

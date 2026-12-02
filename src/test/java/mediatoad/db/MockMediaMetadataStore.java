@@ -100,57 +100,62 @@ public class MockMediaMetadataStore extends MediaMetadataStore {
 	}
 
 	public String addFileWithTags(final String... tags) throws IOException, InterruptedException, SQLException {
-		return addFileWithNameExtAndTags(RandomStringUtils.insecure().nextAlphanumeric(10, 50), ".ext", BigInteger.ZERO, false, randomBytes(), null, 0L, tags);
+		return addFileWithNameExtAndTags(RandomStringUtils.insecure().nextAlphanumeric(10, 50), ".ext", BigInteger.ZERO, null, false, randomBytes(), null, 0L, tags);
+	}
+
+	public String addFileWithColletionAndTags(final String collectionName, final String... tags) throws IOException, InterruptedException, SQLException {
+		return addFileWithNameExtAndTags(RandomStringUtils.insecure().nextAlphanumeric(10, 50), ".ext", BigInteger.ZERO, collectionName, false, randomBytes(), null, 0L, tags);
 	}
 
 	public String addMissingFileWithTags(final String... tags) throws IOException, InterruptedException, SQLException {
-		return addFileWithNameExtAndTags(RandomStringUtils.insecure().nextAlphanumeric(10, 50), ".ext", BigInteger.ZERO, true, randomBytes(), null, 0L, tags);
+		return addFileWithNameExtAndTags(RandomStringUtils.insecure().nextAlphanumeric(10, 50), ".ext", BigInteger.ZERO, null, true, randomBytes(), null, 0L, tags);
 	}
 
 	public String addFileWithAuthAndTags(final BigInteger auth, final String... tags) throws IOException, InterruptedException, SQLException {
-		return addFileWithNameExtAndTags(RandomStringUtils.insecure().nextAlphanumeric(10, 50), ".ext", auth, false, randomBytes(), null, 0L, tags);
+		return addFileWithNameExtAndTags(RandomStringUtils.insecure().nextAlphanumeric(10, 50), ".ext", auth, null, false, randomBytes(), null, 0L, tags);
 	}
 
 	public String addFileWithInfoAndTags(final FileInfo info, final String... tags) throws IOException, InterruptedException, SQLException {
-		return addFileWithNameExtAndTags(RandomStringUtils.insecure().nextAlphanumeric(10, 50), ".ext", BigInteger.ZERO, false, randomBytes(), info, 0L, tags);
+		return addFileWithNameExtAndTags(RandomStringUtils.insecure().nextAlphanumeric(10, 50), ".ext", BigInteger.ZERO, null, false, randomBytes(), info, 0L, tags);
 	}
 
 	public String addFileWithLastPlayedAndTags(final long timeLastPlayed, final String... tags) throws IOException, InterruptedException, SQLException {
-		return addFileWithNameExtAndTags(RandomStringUtils.insecure().nextAlphanumeric(10, 50), ".ext", BigInteger.ZERO, false, randomBytes(), null, timeLastPlayed, tags);
+		return addFileWithNameExtAndTags(RandomStringUtils.insecure().nextAlphanumeric(10, 50), ".ext", BigInteger.ZERO, null, false, randomBytes(), null, timeLastPlayed, tags);
 	}
 
 	public String addFileWithName(final String nameFragment) throws IOException, InterruptedException, SQLException {
-		return addFileWithNameExtAndTags(nameFragment, ".ext", BigInteger.ZERO, false, randomBytes(), null, 0L);
+		return addFileWithNameExtAndTags(nameFragment, ".ext", BigInteger.ZERO, null, false, randomBytes(), null, 0L);
 	}
 
 	public String addFileWithName(final String nameFragment, final String nameSuffex) throws IOException, InterruptedException, SQLException {
-		return addFileWithNameExtAndTags(nameFragment, nameSuffex, BigInteger.ZERO, false, randomBytes(), null, 0L);
+		return addFileWithNameExtAndTags(nameFragment, nameSuffex, BigInteger.ZERO, null, false, randomBytes(), null, 0L);
 	}
 
 	public String addFileWithNameAndTags(final String nameFragment, final String... tags) throws IOException, InterruptedException, SQLException {
-		return addFileWithNameExtAndTags(nameFragment, ".ext", BigInteger.ZERO, false, randomBytes(), null, 0L, tags);
+		return addFileWithNameExtAndTags(nameFragment, ".ext", BigInteger.ZERO, null, false, randomBytes(), null, 0L, tags);
 	}
 
 	public String addFileWithNameAndSuffexAndTags(final String nameFragment, final String nameSuffex, final String... tags) throws IOException, InterruptedException, SQLException {
-		return addFileWithNameExtAndTags(nameFragment, nameSuffex, BigInteger.ZERO, false, randomBytes(), null, 0L, tags);
+		return addFileWithNameExtAndTags(nameFragment, nameSuffex, BigInteger.ZERO, null, false, randomBytes(), null, 0L, tags);
 	}
 
 	public String addFileWithNameAndSuffexAndTagsAndContent(final String nameFragment, final String nameSuffex, final byte[] fileContent, final String... tags) throws IOException, InterruptedException, SQLException {
-		return addFileWithNameExtAndTags(nameFragment, nameSuffex, BigInteger.ZERO, false, fileContent, null, 0L, tags);
+		return addFileWithNameExtAndTags(nameFragment, nameSuffex, BigInteger.ZERO, null, false, fileContent, null, 0L, tags);
 	}
 
 	public String addFileWithContent(final byte[] fileContent) throws IOException, InterruptedException, SQLException {
-		return addFileWithNameExtAndTags(RandomStringUtils.insecure().nextAlphanumeric(10, 50), ".ext", BigInteger.ZERO, false, fileContent, null, 0L);
+		return addFileWithNameExtAndTags(RandomStringUtils.insecure().nextAlphanumeric(10, 50), ".ext", BigInteger.ZERO, null, false, fileContent, null, 0L);
 	}
 
 	public String addFileWithContentAndAuth(final byte[] fileContent, final BigInteger auth) throws IOException, InterruptedException, SQLException {
-		return addFileWithNameExtAndTags(RandomStringUtils.insecure().nextAlphanumeric(10, 50), ".ext", auth, false, fileContent, null, 0L);
+		return addFileWithNameExtAndTags(RandomStringUtils.insecure().nextAlphanumeric(10, 50), ".ext", auth, null, false, fileContent, null, 0L);
 	}
 
 	private String addFileWithNameExtAndTags(
 			final String nameFragment,
 			final String nameSuffex,
 			final BigInteger auth,
+			final String collectionName,
 			final boolean missing,
 			final byte[] fileContent,
 			final FileInfo info,
@@ -160,7 +165,7 @@ public class MockMediaMetadataStore extends MediaMetadataStore {
 		FileUtils.writeByteArrayToFile(mediaFile, fileContent);
 
 		final StoringMediaIdCallback cb = new StoringMediaIdCallback();
-		idForFile(mediaFile, auth, null, cb);
+		idForFile(mediaFile, auth, collectionName, cb);
 		waitForEmptyQueue();
 		final String fileId = cb.getMediaId();
 

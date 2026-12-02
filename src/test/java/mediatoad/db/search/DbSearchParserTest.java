@@ -28,6 +28,7 @@ import org.junit.rules.TemporaryFolder;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 
+import mediatoad.db.FileData;
 import mediatoad.db.FileInfo;
 import mediatoad.db.MediaDb;
 import mediatoad.db.MockMediaMetadataStore;
@@ -112,8 +113,8 @@ public class DbSearchParserTest {
 		runQuery("t=hello", noauth);
 		runQuery("t=hello", null, ImmutableSet.of("letmein"), noauth, allowed);
 
-		runQueryForTags("t=hello", null, null, noauth);
-		runQueryForTags("t=hello", null, ImmutableSet.of("letmein"), noauth, allowed);
+		runQueryForTags("t=hello", null, null, FileData.UNDEFINED_COLLECTION, noauth);
+		runQueryForTags("t=hello", null, ImmutableSet.of("letmein"), FileData.UNDEFINED_COLLECTION, noauth, allowed);
 	}
 
 	@Test
@@ -729,6 +730,15 @@ public class DbSearchParserTest {
 	}
 
 	@Test
+	public void itSearchesWithinACollection() throws Exception {
+		final String noCol = this.mockMediaMetadataStore.addFileWithTags("the_tag");
+		final String withCol = this.mockMediaMetadataStore.addFileWithColletionAndTags("Some Collection", "the_tag");
+		final int collectionId = this.mediaDb.readIdForCollection("Some Collection");
+		runQueryForTags("t=the_tag", null, null, collectionId, withCol);
+		runQuery("t=the_tag", noCol, withCol);  // verify not specifying collection returns both.
+	}
+
+	@Test
 	public void itChoosesRandomMedia() throws Exception {
 		final Set<String> expectedIds = new HashSet<>();
 		for (int i = 0; i < 3; i++) {
@@ -749,7 +759,7 @@ public class DbSearchParserTest {
 			w.commit();
 		}
 
-		final List<String> actual = DbSearchParser.parseSearchForChoose("t=thing", null, ChooseMethod.RANDOM).execute(this.mediaDb, 1, 0);
+		final List<String> actual = DbSearchParser.parseSearchForChoose("t=thing", null, FileData.UNDEFINED_COLLECTION, ChooseMethod.RANDOM).execute(this.mediaDb, 1, 0);
 		assertThat(actual, hasSize(1));
 		assertThat(expectedIds, hasItem(actual.get(0)));
 	}
@@ -770,7 +780,7 @@ public class DbSearchParserTest {
 			this.mockMediaMetadataStore.addFileWithTags("other");
 		}
 
-		final List<String> actual = DbSearchParser.parseSearchForChoose("t=thing", null, ChooseMethod.LESS_RECENT).execute(this.mediaDb, 1, 0);
+		final List<String> actual = DbSearchParser.parseSearchForChoose("t=thing", null, FileData.UNDEFINED_COLLECTION, ChooseMethod.LESS_RECENT).execute(this.mediaDb, 1, 0);
 		assertThat(actual, hasSize(1));
 		assertThat(expectedIds, hasItem(actual.get(0)));
 	}
@@ -791,11 +801,11 @@ public class DbSearchParserTest {
 			this.mockMediaMetadataStore.addFileWithTags("other");
 		}
 
-		final List<String> actual = DbSearchParser.parseSearchForChoose("t=thing", null, ChooseMethod.LESS_PLAYED).execute(this.mediaDb, 1, 0);
+		final List<String> actual = DbSearchParser.parseSearchForChoose("t=thing", null, FileData.UNDEFINED_COLLECTION, ChooseMethod.LESS_PLAYED).execute(this.mediaDb, 1, 0);
 		assertThat(actual, hasSize(1));
 		assertThat(expectedIds, hasItem(actual.get(0)));
 
-		final List<String> actual_2 = DbSearchParser.parseSearchForChoose("t=thing", null, ChooseMethod.LESS_PLAYED_2).execute(this.mediaDb, 1, 0);
+		final List<String> actual_2 = DbSearchParser.parseSearchForChoose("t=thing", null, FileData.UNDEFINED_COLLECTION, ChooseMethod.LESS_PLAYED_2).execute(this.mediaDb, 1, 0);
 		assertThat(actual_2, hasSize(1));
 		assertThat(expectedIds, hasItem(actual_2.get(0)));
 	}
@@ -806,7 +816,7 @@ public class DbSearchParserTest {
 		mockMediaFileWithTags("foobar", "desu");
 		mockMediaFileWithTags("foobar", "thing");
 
-		final List<TagFrequency> tagRes = DbSearchParser.parseSearchForTags("t=foobar", null).execute(this.mediaDb, 3, 0);
+		final List<TagFrequency> tagRes = DbSearchParser.parseSearchForTags("t=foobar", null, FileData.UNDEFINED_COLLECTION).execute(this.mediaDb, 3, 0);
 		assertThat(tagRes, contains(new TagFrequency("foobar", 3), new TagFrequency("desu", 2), new TagFrequency("thing", 2)));
 	}
 
@@ -832,8 +842,8 @@ public class DbSearchParserTest {
 		assertThat(results, containsInAnyOrder(expectedResults));
 	}
 
-	private void runQueryForTags(final String input, final Set<BigInteger> authIds, final Set<String> authTags, final String... expectedResults) throws SQLException {
-		final DbSearchWithTags parsed = DbSearchParser.parseSearchWithTags(input, authIds, authTags, List.of(SortColumn.FILE_PATH.asc()));
+	private void runQueryForTags(final String input, final Set<BigInteger> authIds, final Set<String> authTags, final int collectionId, final String... expectedResults) throws SQLException {
+		final DbSearchWithTags parsed = DbSearchParser.parseSearchWithTags(input, authIds, authTags, collectionId, List.of(SortColumn.FILE_PATH.asc()));
 		final Map<String, List<Tag>> results = parsed.execute(this.mediaDb, 10);
 		assertThat(results.keySet(), containsInAnyOrder(expectedResults));
 	}

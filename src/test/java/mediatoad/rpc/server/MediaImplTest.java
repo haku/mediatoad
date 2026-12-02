@@ -53,6 +53,7 @@ import mediatoad.auth.FakeAuth;
 import mediatoad.auth.Permission;
 import mediatoad.auth.Users.User;
 import mediatoad.db.DbCache;
+import mediatoad.db.FileData;
 import mediatoad.db.MediaDb;
 import mediatoad.db.MockMediaMetadataStore;
 import mediatoad.db.Playback;
@@ -496,15 +497,17 @@ public class MediaImplTest {
 
 	@Test
 	public void itServesTopTags() throws Exception {
-		when(this.dbCache.dirTopTags(this.contentTree.getAuthSet().authIdsForUser(this.user), null, null))
+		when(this.mediaDb.readIdForCollection(null)).thenReturn(FileData.UNDEFINED_COLLECTION);
+		when(this.dbCache.dirTopTags(this.contentTree.getAuthSet().authIdsForUser(this.user), null, FileData.UNDEFINED_COLLECTION))
 				.thenReturn(List.of(new TagFrequency("foo", 123)));
 
 		final ContentNode node = mockNode("bar");
 		when(node.getFile()).thenReturn(new File("/bar"));
-		when(this.dbCache.dirTopTags(this.contentTree.getAuthSet().authIdsForUser(this.user), "/bar", null))
+		when(this.dbCache.dirTopTags(this.contentTree.getAuthSet().authIdsForUser(this.user), "/bar", FileData.UNDEFINED_COLLECTION))
 				.thenReturn(List.of(new TagFrequency("bar", 456)));
 
-		when(this.dbCache.dirTopTags(this.contentTree.getAuthSet().authIdsForUser(this.user), null, "The Collection"))
+		when(this.mediaDb.readIdForCollection("The Collection")).thenReturn(864);
+		when(this.dbCache.dirTopTags(this.contentTree.getAuthSet().authIdsForUser(this.user), null, 864))
 				.thenReturn(List.of(new TagFrequency("bat", 789)));
 
 		final Map<TopTagsRequest, TopTagsReply> params = Map.of(

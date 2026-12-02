@@ -13,7 +13,7 @@ public class FileData {
 
 	// AUTOINCREMENT starts at 1 https://sqlite.org/autoinc.html
 	public static int DEFAULT_COLLECTION = 0;
-	public static int UNKNOWN_COLLECTION = -1;
+	public static int UNDEFINED_COLLECTION = -1;
 
 	private final long size;
 	private final long modified;

@@ -67,8 +67,8 @@ public class DbCache {
 	/**
 	 * null means loading in progress.
 	 */
-	public List<TagFrequency> dirTopTags(final Set<BigInteger> authIds, final String pathPrefix, final String collectionName) throws SQLException {
-		return readCacheWithTimeout(this.dirTopTags, new CacheKey(authIds, pathPrefix, collectionName));
+	public List<TagFrequency> dirTopTags(final Set<BigInteger> authIds, final String pathPrefix, final int collectionId) throws SQLException {
+		return readCacheWithTimeout(this.dirTopTags, new CacheKey(authIds, pathPrefix, collectionId));
 	}
 
 	/**
@@ -116,7 +116,7 @@ public class DbCache {
 		@Override
 		public ValueAndVersion<List<TagFrequency>> load(final CacheKey key) throws Exception {
 			final long ver = DbCache.this.db.getWriteCount();
-			final List<TagFrequency> tags = DbCache.this.db.getTopTags(key.authIds, key.query, key.collectionName, TOP_TAG_COUNT);
+			final List<TagFrequency> tags = DbCache.this.db.getTopTags(key.authIds, key.query, key.collectionId, TOP_TAG_COUNT);
 			return new ValueAndVersion<>(tags, ver);
 		}
 	}
@@ -125,7 +125,7 @@ public class DbCache {
 		@Override
 		public ValueAndVersion<List<TagFrequency>> load(final CacheKey key) throws Exception {
 			final long ver = DbCache.this.db.getWriteCount();
-			final List<TagFrequency> tags = DbSearchParser.parseSearchForTags(key.query, key.authIds).execute(DbCache.this.db, TOP_TAG_COUNT, 0);
+			final List<TagFrequency> tags = DbSearchParser.parseSearchForTags(key.query, key.authIds, key.collectionId).execute(DbCache.this.db, TOP_TAG_COUNT, 0);
 			return new ValueAndVersion<>(tags, ver);
 		}
 	}
@@ -151,26 +151,26 @@ public class DbCache {
 	private static class CacheKey {
 		final Set<BigInteger> authIds;
 		final String query;
-		final String collectionName;
+		final int collectionId;
 
 		public CacheKey(final Set<BigInteger> authIds, final String query) {
-			this(authIds, query, null);
+			this(authIds, query, FileData.UNDEFINED_COLLECTION);
 		}
 
-		public CacheKey(final Set<BigInteger> authIds, final String query, final String collection) {
+		public CacheKey(final Set<BigInteger> authIds, final String query, final int collectionId) {
 			this.authIds = authIds;
 			this.query = query;
-			this.collectionName = collection;
+			this.collectionId = collectionId;
 		}
 
 		@Override
 		public String toString() {
-			return String.format("CacheKey{%s, %s}", this.authIds, this.query, this.collectionName);
+			return String.format("CacheKey{%s, %s}", this.authIds, this.query, this.collectionId);
 		}
 
 		@Override
 		public int hashCode() {
-			return Objects.hash(this.authIds, this.query, this.collectionName);
+			return Objects.hash(this.authIds, this.query, this.collectionId);
 		}
 
 		@Override
@@ -181,7 +181,7 @@ public class DbCache {
 			final CacheKey that = (CacheKey) obj;
 			return Objects.equals(this.authIds, that.authIds)
 					&& Objects.equals(this.query, that.query)
-					&& Objects.equals(this.collectionName, that.collectionName);
+					&& Objects.equals(this.collectionId, that.collectionId);
 		}
 	}
 
