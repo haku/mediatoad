@@ -35,7 +35,7 @@ public class DbSearchParser {
 	private static final String _SQL_MEDIAFILES_SELECT =
 			"SELECT DISTINCT id FROM files INNER JOIN hashes USING (id) WHERE missing=0";
 	private static final String _SQL_MEDIAFILES_SELECT_WITH_PLAYBACK_TABLE =
-			"SELECT DISTINCT id FROM files INNER JOIN hashes USING (id) LEFT JOIN playback ON files.id = playback.file_id WHERE missing=0";
+			"SELECT DISTINCT id FROM files INNER JOIN hashes USING (id) LEFT OUTER JOIN playback ON files.id = playback.file_id WHERE missing=0";
 
 	private static final String _SQL_MEDIAFILES_SELECT_WITH_TAGS =
 			"SELECT DISTINCT idEXTRACOLUMNS"
@@ -46,12 +46,12 @@ public class DbSearchParser {
 	private static final String _SQL_MEDIAFILES_JOIN_WITH_UNDELETED_NOT_HIDDEN_TAGS_TABLE =
 			" LEFT OUTER JOIN tags ON files.id = tags.file_id AND (tags.deleted IS NULL OR tags.deleted=0) AND (tags.cls IS NULL OR tags.cls NOT LIKE '.%')";
 	private static final String _SQL_MEDIAFILES_JOIN_WITH_INFO_TABLE =
-			" LEFT JOIN infos ON files.id = infos.file_id";
+			" LEFT OUTER JOIN infos ON files.id = infos.file_id";
 	private static final String _SQL_MEDIAFILES_JOIN_WITH_PLAYBACK_TABLE =
-			" LEFT JOIN playback ON files.id = playback.file_id";
+			" LEFT OUTER JOIN playback ON files.id = playback.file_id";
 
 	private static final String _SQL_MEDIAFILES_SELECT_MAX_START_COUNT =
-			"SELECT MAX(start_count) FROM files INNER JOIN hashes USING (id) LEFT JOIN playback ON files.id = playback.file_id WHERE missing=0";
+			"SELECT MAX(start_count) FROM files INNER JOIN hashes USING (id) LEFT OUTER JOIN playback ON files.id = playback.file_id WHERE missing=0";
 
 	private static final Set<SortColumn> INFO_SORTS = ImmutableSet.of(SortColumn.DURATION);
 	private static final Set<SortColumn> PLAYBACK_SORTS = ImmutableSet.of(SortColumn.LAST_PLAYED, SortColumn.START_COUNT, SortColumn.COMPLETE_COUNT);
