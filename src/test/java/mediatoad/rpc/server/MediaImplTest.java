@@ -162,7 +162,7 @@ public class MediaImplTest {
 		final ContentItem item = mockItem("itemid", "parent");
 		when(this.mediaDb.getFileHashes(Collections.singletonList("itemid"))).thenReturn(ImmutableMap.of("itemid", "f00b44"));
 		when(this.mediaDb.getTags("itemid", false, false)).thenReturn(asList(new Tag("foo", "cls", 1234567890L, false)));
-		when(this.mediaDb.getPlayback(Collections.singletonList("itemid"))).thenReturn(ImmutableMap.of("itemid", new Playback(0, 0, 0, true)));
+		when(this.mediaDb.getPlayback(Collections.singletonList("itemid"))).thenReturn(ImmutableMap.of("itemid", new Playback(1234567890000L, 4, 3, true)));
 
 		final ContentNode nodeRoot = mockNode("nodeid");
 		when(nodeRoot.itemsUserHasAuth(this.user)).thenReturn(Collections.singletonList(item));
@@ -199,6 +199,9 @@ public class MediaImplTest {
 						.setExcluded(true)
 						.setSha1("0000000000000000000000000000000000f00b44")
 						.addTag(MediaTag.newBuilder().setTag("foo").setCls("cls").setModifiedMillis(1234567890L).build())
+						.setLastPlayedMillis(1234567890000L)
+						.setStartCount(4)
+						.setCompleteCount(3)
 						.build())
 				.build();
 

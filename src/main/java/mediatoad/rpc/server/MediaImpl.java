@@ -748,6 +748,12 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 				.setDurationMillis(item.getDurationMillis())
 				.setExcluded(playback != null ? playback.isExcluded() : false);
 
+		if (playback != null) {
+			if (playback.getDateLastPlayed() > 0L) builder.setLastPlayedMillis(playback.getDateLastPlayed());
+			builder.setStartCount(playback.getStartCount())
+					.setCompleteCount(playback.getCompleteCount());
+		}
+
 		if (tags != null) {
 			for (final Tag t : tags) {
 				builder.addTag(MediaTag.newBuilder()
