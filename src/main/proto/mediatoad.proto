@@ -24,7 +24,7 @@ message MediaItem {
   int64 duration_millis = 5;
   repeated MediaTag tag = 6;
   bool excluded = 7;
-  optional int64 last_played_millis = 11;  // zero means never played.
+  optional int64 last_played_millis = 11;
   int32 start_count = 12;
   int32 complete_count = 13;
 }
