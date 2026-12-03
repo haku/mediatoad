@@ -609,8 +609,10 @@ public class DbSearchParserTest {
 		final String t0 = this.mockMediaMetadataStore.addFileWithName("thing0");  // no tags to check sql NULL handling.
 		final String t1 = this.mockMediaMetadataStore.addFileWithNameAndTags("thing1", "foo", "bar");
 		final String t2 = this.mockMediaMetadataStore.addFileWithNameAndTags("thing2", "bar");
+		final String t3 = this.mockMediaMetadataStore.addFileWithNameAndTags("thing3", "deleted");  // only deleted tags.
 		try (final WritableMediaDb w = this.mediaDb.getWritable()) {
 			w.addTag(t2, "other", "class1", time);
+			w.setTagModifiedAndDeleted(t3, "deleted", "", true, System.currentTimeMillis());
 			w.commit();
 		}
 
@@ -618,7 +620,8 @@ public class DbSearchParserTest {
 		assertEquals(ImmutableMap.of(
 				t0, Arrays.asList(),
 				t1, Arrays.asList(new Tag("bar", time, false), new Tag("foo", time, false)),
-				t2, Arrays.asList(new Tag("bar", time, false), new Tag("other", "class1", time, false))
+				t2, Arrays.asList(new Tag("bar", time, false), new Tag("other", "class1", time, false)),
+				t3, Arrays.asList()
 				), actual);
 	}
 

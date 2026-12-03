@@ -42,9 +42,9 @@ public class DbSearchParser {
 					+ " FROM files"
 					+ " INNER JOIN hashes USING (id)"
 					+ "EXTRAJOINS"
-					+ " WHERE missing=0EXTRAWHERES";
-	private static final String _SQL_MEDIAFILES_JOIN_WITH_TAGS_TABLE =
-			" LEFT JOIN tags ON files.id = tags.file_id";
+					+ " WHERE missing=0";
+	private static final String _SQL_MEDIAFILES_JOIN_WITH_UNDELETED_NOT_HIDDEN_TAGS_TABLE =
+			" LEFT OUTER JOIN tags ON files.id = tags.file_id AND (tags.deleted IS NULL OR tags.deleted=0) AND (tags.cls IS NULL OR tags.cls NOT LIKE '.%')";
 	private static final String _SQL_MEDIAFILES_JOIN_WITH_INFO_TABLE =
 			" LEFT JOIN infos ON files.id = infos.file_id";
 	private static final String _SQL_MEDIAFILES_JOIN_WITH_PLAYBACK_TABLE =
@@ -173,18 +173,15 @@ public class DbSearchParser {
 
 		String extraColumns = "";
 		String extraJoins = "";
-		String extraWheres = "";
 		if (includeTags) {
 			extraColumns += ", tags.tag, tags.cls, tags.modified";
-			extraJoins += _SQL_MEDIAFILES_JOIN_WITH_TAGS_TABLE;
-			extraWheres += " AND (deleted IS NULL OR deleted=0) AND (cls IS NULL OR cls NOT LIKE '.%')";
+			extraJoins += _SQL_MEDIAFILES_JOIN_WITH_UNDELETED_NOT_HIDDEN_TAGS_TABLE;
 		}
 		if (hasInfoSort) extraJoins += _SQL_MEDIAFILES_JOIN_WITH_INFO_TABLE;
 		if (hasPlaybackSort) extraJoins += _SQL_MEDIAFILES_JOIN_WITH_PLAYBACK_TABLE;
 		final String base = _SQL_MEDIAFILES_SELECT_WITH_TAGS
 				.replace("EXTRACOLUMNS", extraColumns)
-				.replace("EXTRAJOINS", extraJoins)
-				.replace("EXTRAWHERES", extraWheres);
+				.replace("EXTRAJOINS", extraJoins);
 
 		final StringBuilder sql = new StringBuilder(base);
 		if (!bypassAuthChecks) {
