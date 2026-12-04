@@ -749,7 +749,8 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 				.setExcluded(playback != null ? playback.isExcluded() : false);
 
 		if (playback != null) {
-			if (playback.getDateLastPlayed() > 0L) builder.setLastPlayedMillis(playback.getDateLastPlayed());
+			if (playback.getAddedMillis() > 0L) builder.setAddedMillis(playback.getAddedMillis());
+			if (playback.getLastPlayedMillis() > 0L) builder.setLastPlayedMillis(playback.getLastPlayedMillis());
 			builder.setStartCount(playback.getStartCount())
 					.setCompleteCount(playback.getCompleteCount());
 		}

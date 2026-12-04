@@ -466,6 +466,37 @@ public class MediaDbTest {
 	}
 
 	@Test
+	public void itRecordsWhenFileIsFirstAdded() throws Exception {
+		try (final WritableMediaDb w = this.undertest.getWritable()) {
+			w.recordPlayback("existing", 1234567890000L, false);
+			w.commit();
+		}
+
+		// both should get written cos either missing or new row.
+		try (final WritableMediaDb w = this.undertest.getWritable()) {
+			w.setAddedIfNewer("existing", 2222222222000L);
+			w.setAddedIfNewer("new", 3333333333000L);
+			w.commit();
+		}
+		assertEquals(2222222222000L, this.undertest.getPlayback("existing").getAddedMillis());
+		assertEquals(3333333333000L, this.undertest.getPlayback("new").getAddedMillis());
+
+		// should get written cos older.
+		try (final WritableMediaDb w = this.undertest.getWritable()) {
+			w.setAddedIfNewer("existing", 1111111111000L);
+			w.commit();
+		}
+		assertEquals(1111111111000L, this.undertest.getPlayback("existing").getAddedMillis());
+
+		// should be ignored cos newer.
+		try (final WritableMediaDb w = this.undertest.getWritable()) {
+			w.setAddedIfNewer("existing", 4444444444000L);
+			w.commit();
+		}
+		assertEquals(1111111111000L, this.undertest.getPlayback("existing").getAddedMillis());
+	}
+
+	@Test
 	public void itRecordsPlayback() throws Exception {
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
 			w.recordPlayback("incomplete", 1234567890L, false);
@@ -474,12 +505,12 @@ public class MediaDbTest {
 		}
 
 		final Playback incomplete1 = this.undertest.getPlayback("incomplete");
-		assertEquals(1234567890L, incomplete1.getDateLastPlayed());
+		assertEquals(1234567890L, incomplete1.getLastPlayedMillis());
 		assertEquals(1, incomplete1.getStartCount());
 		assertEquals(0, incomplete1.getCompleteCount());
 
 		final Playback complete1 = this.undertest.getPlayback("complete");
-		assertEquals(2234567890L, complete1.getDateLastPlayed());
+		assertEquals(2234567890L, complete1.getLastPlayedMillis());
 		assertEquals(1, complete1.getStartCount());
 		assertEquals(1, complete1.getCompleteCount());
 
@@ -490,12 +521,12 @@ public class MediaDbTest {
 		}
 
 		final Playback incomplete2 = this.undertest.getPlayback("incomplete");
-		assertEquals(1534567890L, incomplete2.getDateLastPlayed());
+		assertEquals(1534567890L, incomplete2.getLastPlayedMillis());
 		assertEquals(2, incomplete2.getStartCount());
 		assertEquals(0, incomplete2.getCompleteCount());
 
 		final Playback complete2 = this.undertest.getPlayback("complete");
-		assertEquals(2534567890L, complete2.getDateLastPlayed());
+		assertEquals(2534567890L, complete2.getLastPlayedMillis());
 		assertEquals(2, complete2.getStartCount());
 		assertEquals(2, complete2.getCompleteCount());
 	}

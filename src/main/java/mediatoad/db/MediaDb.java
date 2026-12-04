@@ -110,11 +110,13 @@ public class MediaDb {
 
 		executeSql("CREATE TABLE IF NOT EXISTS playback ("
 				+ "file_id STRING NOT NULL PRIMARY KEY, "
+				+ "added INT NOT NULL DEFAULT 0, "
 				+ "last_played INT NOT NULL DEFAULT 0, "
 				+ "start_count INT NOT NULL DEFAULT 0, "
 				+ "complete_count INT NOT NULL DEFAULT 0, "
 				+ "excluded INT(1) NOT NULL DEFAULT 0"
 				+ ");");
+		Sqlite.addColumnIfMissing(this.dbConn, "playback", "added", "INT NOT NULL DEFAULT 0");
 		Sqlite.addColumnIfMissing(this.dbConn, "playback", "excluded", "INT(1) NOT NULL DEFAULT 0");
 
 		executeSql("CREATE TABLE IF NOT EXISTS nodeprefs ("
@@ -489,12 +491,12 @@ public class MediaDb {
 	public Map<String, Playback> getPlayback(final Collection<String> ids) throws SQLException {
 		final Map<String, Playback> ret = new LinkedHashMap<>();
 		try (final PreparedStatement st = this.dbConn
-				.prepareStatement("SELECT last_played, start_count, complete_count, excluded FROM playback WHERE file_id=?")) {
+				.prepareStatement("SELECT added, last_played, start_count, complete_count, excluded FROM playback WHERE file_id=?")) {
 			for (final String id : ids) {
 				st.setString(1, id);
 				try (final ResultSet rs = st.executeQuery()) {
 					if (!rs.next()) continue;
-					ret.put(id, new Playback(rs.getLong(1), rs.getInt(2), rs.getInt(3), rs.getInt(4) != 0));
+					ret.put(id, new Playback(rs.getLong(1), rs.getLong(2), rs.getInt(3), rs.getInt(4), rs.getInt(5) != 0));
 				}
 			}
 		}
@@ -547,10 +549,10 @@ public class MediaDb {
 		return DriverManager.getConnection(dbPath, makeDbConfig().toProperties());
 	}
 
-	private boolean executeSql (final String sql) throws SQLException {
+	protected void executeSql(final String sql) throws SQLException {
 		final Statement st = this.dbConn.createStatement();
 		try {
-			return st.executeUpdate(sql) > 0;
+			st.executeUpdate(sql);
 		}
 		catch (final SQLException e) {
 			throw new SQLException(String.format("Failed to execute SQL \"%s\".", sql), e);

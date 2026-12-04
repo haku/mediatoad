@@ -162,7 +162,7 @@ public class MediaImplTest {
 		final ContentItem item = mockItem("itemid", "parent");
 		when(this.mediaDb.getFileHashes(Collections.singletonList("itemid"))).thenReturn(ImmutableMap.of("itemid", "f00b44"));
 		when(this.mediaDb.getTags("itemid", false, false)).thenReturn(asList(new Tag("foo", "cls", 1234567890L, false)));
-		when(this.mediaDb.getPlayback(Collections.singletonList("itemid"))).thenReturn(ImmutableMap.of("itemid", new Playback(1234567890000L, 4, 3, true)));
+		when(this.mediaDb.getPlayback(Collections.singletonList("itemid"))).thenReturn(ImmutableMap.of("itemid", new Playback(1231231230000L, 1234567890000L, 4, 3, true)));
 
 		final ContentNode nodeRoot = mockNode("nodeid");
 		when(nodeRoot.itemsUserHasAuth(this.user)).thenReturn(Collections.singletonList(item));
@@ -199,6 +199,7 @@ public class MediaImplTest {
 						.setExcluded(true)
 						.setSha1("0000000000000000000000000000000000f00b44")
 						.addTag(MediaTag.newBuilder().setTag("foo").setCls("cls").setModifiedMillis(1234567890L).build())
+						.setAddedMillis(1231231230000L)
 						.setLastPlayedMillis(1234567890000L)
 						.setStartCount(4)
 						.setCompleteCount(3)
@@ -232,6 +233,7 @@ public class MediaImplTest {
 		final String tag = "foo";
 		final String id = mockMediaMetadataStore.addFileWithNameAndSuffexAndTagsAndContent(name, ".mp3", fileContent.getBytes(StandardCharsets.UTF_8), tag);
 		try (final WritableMediaDb w = this.mediaDb.getWritable()) {
+			w.setAddedIfNewer(id, 1231231230000L);
 			w.setFileExcluded(id, true, true);
 			w.addTag(id, "other", "class1", time);
 			w.commit();
@@ -254,6 +256,7 @@ public class MediaImplTest {
 						.setFileCreatedMillis(123456789000L)
 						.setFileModifiedMillis(123456799000L)
 						.setSha1("0ade7c2cf97f75d009975f4d720d1fa6c19f4897")
+						.setAddedMillis(1231231230000L)
 						.setExcluded(true)
 						.addTag(MediaTag.newBuilder()
 								.setTag("foo")

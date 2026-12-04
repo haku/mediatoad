@@ -15,4 +15,9 @@ public class InMemoryMediaDb extends MediaDb {
 		return "jdbc:sqlite:file:testdb-" + NUMBER.incrementAndGet() + "?mode=memory&cache=shared";
 	}
 
+	@Override
+	public void executeSql(final String sql) throws SQLException {
+		super.executeSql(sql);
+	}
+
 }

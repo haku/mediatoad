@@ -2,6 +2,7 @@ package mediatoad.db;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.lessThan;
 import static org.hamcrest.Matchers.not;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -42,19 +43,20 @@ public class MediaMetadataStoreTest {
 	@Rule public TemporaryFolder tmp = new TemporaryFolder();
 
 	private Random rnd;
-	private File dbFile;
+	private MediaDb mediaDb;
 	private ScheduledExecutorService fakeEx;
 	private MediaMetadataStore undertest;
 
 	private Runnable durationWorker;
 
+	@SuppressWarnings("resource")
 	@Before
 	public void before () throws Exception {
 		this.rnd = new Random();
-		this.dbFile = this.tmp.newFile("id-db.db3");
 
 		this.fakeEx = spy(new FakeScheduledExecutorService());
-		this.undertest = new MediaMetadataStore(new MediaDb(this.dbFile), this.fakeEx, this.fakeEx, true);
+		this.mediaDb = new InMemoryMediaDb();
+		this.undertest = new MediaMetadataStore(this.mediaDb, this.fakeEx, this.fakeEx, true);
 
 		final ArgumentCaptor<Runnable> cap = ArgumentCaptor.forClass(Runnable.class);
 		verify(this.fakeEx).scheduleWithFixedDelay(cap.capture(), eq(0L), eq(30L), any(TimeUnit.class));
@@ -73,7 +75,9 @@ public class MediaMetadataStoreTest {
 
 	@Test
 	public void itConnectsToExistingDb () throws Exception {
-		assertNotNull(new MediaMetadataStore(new MediaDb(this.dbFile), this.fakeEx, this.fakeEx, true));
+		final File dbFile = this.tmp.newFile("id-db.db3");
+		this.mediaDb = new MediaDb(dbFile);
+		assertNotNull(new MediaMetadataStore(new MediaDb(dbFile), this.fakeEx, this.fakeEx, true));
 	}
 
 	@Test
@@ -87,6 +91,25 @@ public class MediaMetadataStoreTest {
 		assertNotEquals(auth1, auth2);
 		callIdForFile(f1, auth2, null);
 		assertEquals(auth2, this.undertest.getMediaDb().readFileAuth(f1));
+	}
+
+	@Test
+	public void itStoresAddedWhenFileFirstFound() throws Exception {
+		final File f1 = mockMediaFile("media-1.ext");
+		final String id = callIdForFile(f1);
+		final Playback playback = this.mediaDb.getPlayback(id);
+		assertThat(System.currentTimeMillis() - playback.getAddedMillis(), lessThan(30000L));
+	}
+
+	@Test
+	public void itDoesNotBackfillAddedWhenFileIsAlreadyKnow() throws Exception {
+		final File f1 = mockMediaFile("media-1.ext");
+		final String id = callIdForFile(f1);
+		this.mediaDb.executeSql("DELETE FROM playback;");
+		assertEquals(id, callIdForFile(f1));
+		assertNull(this.mediaDb.getPlayback(id));
+		this.mediaDb.write(w -> w.recordPlayback(id, 1234567890L, true));
+		assertEquals(0, this.mediaDb.getPlayback(id).getAddedMillis());
 	}
 
 	@Test
@@ -235,6 +258,7 @@ public class MediaMetadataStoreTest {
 	public void itKeepsIdThroughCopyDeleteAndChangeMultiple () throws Exception {
 		final File f1 = mockMediaFile("media-1.ext");
 		final String id1 = callIdForFile(f1);
+		final long added = this.mediaDb.getPlayback(id1).getAddedMillis();
 
 		final File f2 = this.tmp.newFile("media-01.ext");
 		FileUtils.copyFile(f1, f2, false);
@@ -253,6 +277,8 @@ public class MediaMetadataStoreTest {
 		fillFile(f2);
 		assertEquals(id1, callIdForFile(f2));
 		assertEquals(id1, getFileData(f2).getId());
+
+		assertEquals(added, this.mediaDb.getPlayback(id1).getAddedMillis());  // bonus assert that it stayed the same though all the changes.
 	}
 
 	// This is needed for search to work correctly.

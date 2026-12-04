@@ -514,6 +514,23 @@ public class WritableMediaDb implements Closeable {
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 	// playback:
 
+	public void setAddedIfNewer(final String id, final long addedMillis) throws SQLException {
+		assertNotCommitted();
+		try (final PreparedStatement st = this.conn.prepareStatement(
+				"INSERT INTO playback(file_id, added) VALUES(?,?) "
+				+ "ON CONFLICT(file_id) DO UPDATE SET added=? WHERE added=0 OR added>?"
+				)) {
+			st.setString(1, id);
+			st.setLong(2, addedMillis);
+			st.setLong(3, addedMillis);
+			st.setLong(4, addedMillis);
+			st.executeUpdate();
+		}
+		catch (final SQLException e) {
+			throw new SQLException(String.format("Failed to set date added for id=%s.", id), e);
+		}
+	}
+
 	public void recordPlayback(final String id, final long startTimeMillis, final boolean completed) throws SQLException {
 		assertNotCommitted();
 		try (final PreparedStatement st = this.conn.prepareStatement(

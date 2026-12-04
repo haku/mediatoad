@@ -233,6 +233,7 @@ public class MediaMetadataStore {
 				}
 			}
 		}
+
 		if (oldFileData == null || !oldFileData.hasAuth(task.getAuth())) {
 			w.updateFileAuth(file, task.getAuth());
 		}
@@ -303,6 +304,10 @@ public class MediaMetadataStore {
 		if (filesToRemove != null) {
 			removeFiles(w, filesToRemove);
 		}
+
+		// Only set when file is really (as far as this code can tell) seen for the first time.
+		// Not back-filling as better to have no data than made up (all the same) data.
+		if (otherIds.size() < 1) w.setAddedIfNewer(fileData.getId(), System.currentTimeMillis());
 
 		if (this.verboseLog) {
 			LOG.info("New [merged={}]: {}",
