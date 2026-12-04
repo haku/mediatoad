@@ -92,6 +92,8 @@ import mediatoad.rpc.MediaToadProto.SearchReply;
 import mediatoad.rpc.MediaToadProto.SearchRequest;
 import mediatoad.rpc.MediaToadProto.SearchTagsReply;
 import mediatoad.rpc.MediaToadProto.SearchTagsRequest;
+import mediatoad.rpc.MediaToadProto.SortBy;
+import mediatoad.rpc.MediaToadProto.SortField;
 import mediatoad.rpc.MediaToadProto.TagAction;
 import mediatoad.rpc.MediaToadProto.TagAndCount;
 import mediatoad.rpc.MediaToadProto.TagChange;
@@ -270,6 +272,19 @@ public class MediaImplTest {
 						.build())
 				.build());
 		verify(respObs).onCompleted();
+	}
+
+	@Test
+	public void itMapsSearchSortColumns() throws Exception {
+		setupFakeDb();
+
+		for (final SortField sf : EnumMapper.SORT_RPC_TO_MN.keySet()) {
+			final StreamObserver<SearchReply> respObs = mock(ServerCallStreamObserver.class);
+			this.undertest.search(SearchRequest.newBuilder().setQuery("t=foo").addSortBy(SortBy.newBuilder().setSortField(sf).build()).build(), respObs);
+
+			// TODO come up with a way to actually assert what sort was passed to DbSearchParser.
+			verify(respObs).onNext(SearchReply.newBuilder().build());
+		}
 	}
 
 	@Test
