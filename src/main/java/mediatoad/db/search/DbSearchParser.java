@@ -54,7 +54,7 @@ public class DbSearchParser {
 			"SELECT MAX(start_count) FROM files INNER JOIN hashes USING (id) LEFT OUTER JOIN playback ON files.id = playback.file_id WHERE missing=0";
 
 	private static final Set<SortColumn> INFO_SORTS = ImmutableSet.of(SortColumn.DURATION);
-	private static final Set<SortColumn> PLAYBACK_SORTS = ImmutableSet.of(SortColumn.LAST_PLAYED, SortColumn.START_COUNT, SortColumn.COMPLETE_COUNT);
+	private static final Set<SortColumn> PLAYBACK_SORTS = ImmutableSet.of(SortColumn.ADDED, SortColumn.LAST_PLAYED, SortColumn.START_COUNT, SortColumn.COMPLETE_COUNT);
 
 	private static final String _SQL_TAG_FREQUENCY_SELECT =
 			"SELECT DISTINCT tag, COUNT(DISTINCT file_id) AS freq"

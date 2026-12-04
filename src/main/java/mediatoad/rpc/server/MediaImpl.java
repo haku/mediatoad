@@ -98,11 +98,7 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 			.help("count of chunks of media file that have been written to the grpc output buffer.")
 			.register();
 
-	// to match search().
-	private static final Set<SortField> SUPPORTED_SORT_FIELDS = ImmutableSet.of(
-			SortField.UNSPECIFIED_ORDER, SortField.FILE_PATH, SortField.DATE_ADDED, SortField.DURATION, SortField.FILE_SIZE,
-			SortField.LAST_PLAYED, SortField.PLAYBACK_STARTED, SortField.PLAYBACK_COMPLETED);
-	// to match methods implemented in DbSearchParser.
+	// to match methods implemented in DbSearchParser.parseSearchForChoose().
 	private static final Set<ChooseMethod> SUPPORTED_CHOOSE_METHODS = ImmutableSet.of(
 			ChooseMethod.UNSPECIFIED_METHOD, ChooseMethod.RANDOM, ChooseMethod.LESS_RECENT, ChooseMethod.LESS_PLAYED, ChooseMethod.LESS_PLAYED_2);
 
@@ -126,7 +122,7 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 	public void about(final AboutRequest request, final StreamObserver<AboutReply> responseObserver) {
 		final AboutReply resp = AboutReply.newBuilder()
 				.setName(C.APPNAME)
-				.addAllSupportedSortField(SUPPORTED_SORT_FIELDS)
+				.addAllSupportedSortField(EnumMapper.SORT_RPC_TO_MN.keySet())
 				.addAllSupportedChooseMethod(SUPPORTED_CHOOSE_METHODS)
 				.build();
 		responseObserver.onNext(resp);
@@ -297,34 +293,12 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 
 		final List<SortOrder> sorts = new ArrayList<>();
 		for (final SortBy sb : request.getSortByList()) {
-			switch (sb.getSortField()) {
-			case UNSPECIFIED_ORDER:
-			case FILE_PATH:
-				sorts.add(direction(SortColumn.FILE_PATH, sb.getDirection()));
-				break;
-			case DATE_ADDED:
-				// TODO MODIFIED is not reallllly the same as ADDED, would be nice to add a column for ADDED.
-				sorts.add(direction(SortColumn.MODIFIED, sb.getDirection()));
-				break;
-			case DURATION:
-				sorts.add(direction(SortColumn.DURATION, sb.getDirection()));
-				break;
-			case FILE_SIZE:
-				sorts.add(direction(SortColumn.FILE_SIZE, sb.getDirection()));
-				break;
-			case LAST_PLAYED:
-				sorts.add(direction(SortColumn.LAST_PLAYED, sb.getDirection()));
-				break;
-			case PLAYBACK_STARTED:
-				sorts.add(direction(SortColumn.START_COUNT, sb.getDirection()));
-				break;
-			case PLAYBACK_COMPLETED:
-				sorts.add(direction(SortColumn.COMPLETE_COUNT, sb.getDirection()));
-				break;
-			default:
+			final SortColumn sc = EnumMapper.SORT_RPC_TO_MN.get(sb.getSortField());
+			if (sc == null && sb.getSortField() != SortField.UNSPECIFIED_ORDER) {
 				responseObserver.onError(Status.UNIMPLEMENTED.withDescription("Requested sort column not implemented.").asRuntimeException());
 				return;
 			}
+			sorts.add(direction(sc, sb.getDirection()));
 		}
 		if (sorts.size() < 1) sorts.add(SortColumn.FILE_PATH.asc());
 

@@ -5,7 +5,10 @@ public enum SortColumn {
 	FILE_PATH("files.file COLLATE NOCASE"),
 	FILE_SIZE("files.size"),
 	MODIFIED("files.modified"),
+
 	DURATION("infos.duration"),
+
+	ADDED("playback.added"),
 	LAST_PLAYED("playback.last_played"),
 	START_COUNT("playback.start_count"),
 	COMPLETE_COUNT("playback.complete_count");
