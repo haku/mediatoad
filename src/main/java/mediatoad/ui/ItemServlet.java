@@ -4,13 +4,14 @@ import java.io.IOException;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Base64.Encoder;
 import java.util.Collection;
-import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -36,6 +37,7 @@ import mediatoad.auth.ReqAttr;
 import mediatoad.auth.Users.User;
 import mediatoad.db.FileData;
 import mediatoad.db.MediaDb;
+import mediatoad.db.Playback;
 import mediatoad.db.Tag;
 import mediatoad.db.TagAutocompleter;
 import mediatoad.db.WritableMediaDb;
@@ -51,7 +53,6 @@ import mediatoad.ui.templates.ItemScope;
 import mediatoad.ui.templates.PageScope;
 import mediatoad.util.FileHelper;
 import mediatoad.util.StringHelper;
-import mediatoad.util.ThreadSafeDateFormatter;
 
 public class ItemServlet extends HttpServlet {
 
@@ -80,7 +81,7 @@ public class ItemServlet extends HttpServlet {
 			MediaFormat.OGG,
 			MediaFormat.WAV);
 
-	private static final ThreadSafeDateFormatter DATE_FORMAT = new ThreadSafeDateFormatter("yyyy-MM-dd HH:mm:ss z", Locale.ENGLISH);
+	private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss z");
 	private static final Logger LOG = LoggerFactory.getLogger(ItemServlet.class);
 	private static final long serialVersionUID = 3431697675845091273L;
 
@@ -171,16 +172,18 @@ public class ItemServlet extends HttpServlet {
 			}
 		}
 
-		// TODO use StringBuilder
-		itemScope.details = item.getTitle();
+		final StringBuilder details = new StringBuilder();
+		details.append(item.getTitle());
 		if (item.getWidth() > 0 && item.getHeight() > 0) {
-			itemScope.details += "\n" + item.getWidth() + " × " + item.getHeight();
+			details.append("\n").append(item.getWidth()).append(" × ").append(item.getHeight());
 		}
 
 		final FileData fileData;
+		final Playback playback;
 		if (this.mediaDb != null) {
 			try {
 				fileData = this.mediaDb.getFileData(item.getFile());
+				playback = this.mediaDb.getPlayback(item.getId());
 			}
 			catch (final SQLException e) {
 				throw new IOException(e);
@@ -188,29 +191,36 @@ public class ItemServlet extends HttpServlet {
 		}
 		else {
 			fileData = null;
+			playback = null;
 		}
 
 		if (fileData != null) {
-			itemScope.details += "\n" + FileHelper.readableFileSize(fileData.getSize());
-			itemScope.details += "\n" + "MD5: " + fileData.getMd5();
+			details.append("\n").append(FileHelper.readableFileSize(fileData.getSize()));
+			details.append("\nMD5: ").append(fileData.getMd5());
 		}
 
 		final String absolutePath = item.getFile().getAbsolutePath();
-		itemScope.details += "\n" + absolutePath;
-		itemScope.details += "\n" + "created:  " + DATE_FORMAT.get().format(new Date(item.getCreatedMillis()));
-		itemScope.details += "\n" + "modified: " + DATE_FORMAT.get().format(new Date(item.getModifiedMillis()));
+		details.append("\n").append(absolutePath);
+		if (playback != null) {
+			if (playback.getStartCount() > 0) details.append(String.format("\nplays: %s / %s", playback.getStartCount(), playback.getCompleteCount()));
+			if (playback.getLastPlayedMillis() > 0) details.append("\nplayed:   ").append(formatDate(playback.getLastPlayedMillis()));
+			if (playback.getAddedMillis() > 0)      details.append("\nadded:    ").append(formatDate(playback.getAddedMillis()));
+			if (playback.isExcluded()) details.append("\nexcluded");
+		}
+		details.append("\ncreated:  ").append(formatDate(item.getCreatedMillis()));
+		details.append("\nmodified: ").append(formatDate(item.getModifiedMillis()));
 		item.withEachAttachment(a -> {
-			itemScope.details += "\n" + "attachment: " + a.getFile().getAbsolutePath() + " (" + a.getFormat().getMime() + ")";
+			details.append("\nattachment: ").append(a.getFile().getAbsolutePath()).append(" (").append(a.getFormat().getMime()).append(")");
 		});
 
 		if (this.mediaDb != null && fileData != null) {
 			try {
 				final Collection<String> duplicates = this.mediaDb.getFilesWithHash(authIds, fileData.getHash());
 				if (duplicates.size() > 1) {
-					itemScope.details += "\n\nduplicates:";
+					details.append("\n\nduplicates:");
 					for (final String path : duplicates) {
 						if (path.equals(absolutePath)) continue;
-						itemScope.details += "\n" + path;
+						details.append("\n").append(path);
 					}
 				}
 			}
@@ -219,8 +229,14 @@ public class ItemServlet extends HttpServlet {
 			}
 		}
 
+		itemScope.details = details.toString();
+
 		ServletCommon.setHtmlContentType(resp);
 		this.pageTemplate.get().execute(resp.getWriter(), new Object[] { pageScope, itemScope }).flush();
+	}
+
+	private static String formatDate(final long millis) {
+		return DATE_FORMAT.format(Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()));
 	}
 
 	/**
