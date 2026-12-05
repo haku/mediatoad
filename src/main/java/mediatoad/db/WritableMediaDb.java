@@ -514,7 +514,7 @@ public class WritableMediaDb implements Closeable {
 //	- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 	// playback:
 
-	public void setAddedIfNewer(final String id, final long addedMillis) throws SQLException {
+	public boolean setAddedIfOlder(final String id, final long addedMillis) throws SQLException {
 		assertNotCommitted();
 		try (final PreparedStatement st = this.conn.prepareStatement(
 				"INSERT INTO playback(file_id, added) VALUES(?,?) "
@@ -524,10 +524,48 @@ public class WritableMediaDb implements Closeable {
 			st.setLong(2, addedMillis);
 			st.setLong(3, addedMillis);
 			st.setLong(4, addedMillis);
-			st.executeUpdate();
+			return st.executeUpdate() == 1;
 		}
 		catch (final SQLException e) {
 			throw new SQLException(String.format("Failed to set date added for id=%s.", id), e);
+		}
+	}
+
+	public boolean setLastPlayedIfNewer(final String id, final long playedMillis) throws SQLException {
+		assertNotCommitted();
+		try (final PreparedStatement st = this.conn.prepareStatement(
+				"INSERT INTO playback(file_id, last_played) VALUES(?,?) "
+				+ "ON CONFLICT(file_id) DO UPDATE SET last_played=? WHERE last_played=0 OR last_played<?"
+				)) {
+			st.setString(1, id);
+			st.setLong(2, playedMillis);
+			st.setLong(3, playedMillis);
+			st.setLong(4, playedMillis);
+			return st.executeUpdate() == 1;
+		}
+		catch (final SQLException e) {
+			throw new SQLException(String.format("Failed to set date last played for id=%s.", id), e);
+		}
+	}
+
+	public boolean setStartOrCompleteCountIfLarger(final String id, final int startCount, final int completeCount) throws SQLException {
+		assertNotCommitted();
+		try (final PreparedStatement st = this.conn.prepareStatement(
+				"INSERT INTO playback(file_id, start_count, complete_count) VALUES(?,?,?) "
+				+ "ON CONFLICT(file_id) DO UPDATE SET start_count=MAX(start_count,?), complete_count=MAX(complete_count,?) "
+				+ "WHERE start_count<? OR complete_count<?"
+				)) {
+			st.setString(1, id);
+			st.setInt(2, startCount);
+			st.setInt(3, completeCount);
+			st.setInt(4, startCount);
+			st.setInt(5, completeCount);
+			st.setInt(6, startCount);
+			st.setInt(7, completeCount);
+			return st.executeUpdate() == 1;
+		}
+		catch (final SQLException e) {
+			throw new SQLException(String.format("Failed to set date last played for id=%s.", id), e);
 		}
 	}
 
@@ -550,17 +588,21 @@ public class WritableMediaDb implements Closeable {
 		}
 	}
 
-	public void setFileExcluded(final String id, final boolean excluded, final boolean dbMustChange) throws SQLException {
+	public boolean setFileExcluded(final String id, final boolean excluded, final long modififedMillis, final boolean dbMustChange) throws SQLException {
 		assertNotCommitted();
 		try (final PreparedStatement st = this.conn.prepareStatement(
-				"INSERT INTO playback(file_id, excluded) VALUES(?,?) "
-				+ "ON CONFLICT(file_id) DO UPDATE SET excluded=?"
+				"INSERT INTO playback(file_id, excluded, excluded_mod) VALUES(?,?,?) "
+				+ "ON CONFLICT(file_id) DO UPDATE SET excluded=?, excluded_mod=? WHERE excluded_mod<?"
 				)) {
 			st.setString(1, id);
 			st.setInt(2, excluded ? 1 : 0);
-			st.setInt(3, excluded ? 1 : 0);
+			st.setLong(3, modififedMillis);
+			st.setInt(4, excluded ? 1 : 0);
+			st.setLong(5, modififedMillis);
+			st.setLong(6, modififedMillis);
 			final int n = st.executeUpdate();
 			if (dbMustChange && n < 1) throw new SQLException(String.format("No update occured setting excluded=%s for id=%s.", excluded, id));
+			return n == 1;
 		}
 		catch (final SQLException e) {
 			throw new SQLException(String.format("Failed to set excluded=%s for file id=%s.", excluded, id), e);

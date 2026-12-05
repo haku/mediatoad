@@ -39,6 +39,11 @@ public class Playback {
 	}
 
 	@Override
+	public String toString() {
+		return String.format("Playback{%s, %s, %s, %s, %s}", this.addedMillis, this.lastPlayedMillis, this.startCount, this.completeCount, this.excluded);
+	}
+
+	@Override
 	public boolean equals(final Object aThat) {
 		if (aThat == null) return false;
 		if (this == aThat) return true;

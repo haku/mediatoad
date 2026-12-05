@@ -20,6 +20,8 @@ import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.google.common.annotations.VisibleForTesting;
+
 import mediatoad.db.MediaDb;
 import mediatoad.db.WritableMediaDb;
 import mediatoad.importer.HashAndTags.ImportedTag;
@@ -74,7 +76,7 @@ public class MetadataImporter {
 		}
 	}
 
-	// Visible for testing.
+	@VisibleForTesting
 	void processDropDir() throws SQLException, IOException {
 		final File[] files = this.dropDir.listFiles();
 		if (files == null) {
@@ -126,25 +128,50 @@ public class MetadataImporter {
 				}
 				if (id == null) continue;
 
-				for (final ImportedTag tag : hat.getTags()) {
-					if (tag == null) throw new IllegalStateException("Null tag in list.");
-					final String cls = StringUtils.trimToEmpty(tag.getCls());
-					final boolean modified;
-					if (tag.getMod() != 0) {
-						modified = w.mergeTag(id, tag.getTag(), cls, tag.getMod(), tag.isDel());
-						if (this.verboseLog && modified) LOG.info("{} Merged: {} {}", changeCount, hashUsed, tag);
-					}
-					else if (!tag.isDel()) {
-						modified = w.addTagIfNotDeleted(id, tag.getTag(), cls, this.time.now());
-						if (this.verboseLog && modified) LOG.info("{} Added new: {} {}", changeCount, hashUsed, tag);
-					}
-					else {
-						continue;
-					}
-					if (modified) changeCount += 1;
-				}
+				changeCount += importTags(w, id, hat.getTags(), hashUsed);
+				changeCount += importPlayback(w, id, hat);
 			}
 			w.commit();
+		}
+		return changeCount;
+	}
+
+	private static long importPlayback(final WritableMediaDb w, final String id, final HashAndTags hat) throws SQLException {
+		long changeCount = 0;
+
+		if (hat.getAdded() > 0
+				&& w.setAddedIfOlder(id, hat.getAdded())) changeCount += 1;
+
+		if (hat.getPlayed() > 0
+				&& w.setLastPlayedIfNewer(id, hat.getPlayed())) changeCount += 1;
+
+		if (hat.getStart() > 0 && hat.getStart() >= hat.getComplete()
+				&& w.setStartOrCompleteCountIfLarger(id, hat.getStart(), hat.getComplete())) changeCount += 1;
+
+		if (hat.getExcluded_mod() > 0
+				&& w.setFileExcluded(id, hat.isExcluded(), hat.getExcluded_mod(), false)) changeCount += 1;
+
+		return changeCount;
+	}
+
+	private long importTags(final WritableMediaDb w, final String id, final Collection<ImportedTag> tags, final String hashUsed) throws SQLException {
+		long changeCount = 0;
+		for (final ImportedTag tag : tags) {
+			if (tag == null) throw new IllegalStateException("Null tag in list.");
+			final String cls = StringUtils.trimToEmpty(tag.getCls());
+			final boolean modified;
+			if (tag.getMod() != 0) {
+				modified = w.mergeTag(id, tag.getTag(), cls, tag.getMod(), tag.isDel());
+				if (this.verboseLog && modified) LOG.info("{} Merged: {} {}", changeCount, hashUsed, tag);
+			}
+			else if (!tag.isDel()) {
+				modified = w.addTagIfNotDeleted(id, tag.getTag(), cls, this.time.now());
+				if (this.verboseLog && modified) LOG.info("{} Added new: {} {}", changeCount, hashUsed, tag);
+			}
+			else {
+				continue;
+			}
+			if (modified) changeCount += 1;
 		}
 		return changeCount;
 	}

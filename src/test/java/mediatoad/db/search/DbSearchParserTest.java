@@ -757,7 +757,7 @@ public class DbSearchParserTest {
 		}
 		try (final WritableMediaDb w = this.mediaDb.getWritable()) {
 			for (final String id : excluded) {
-				w.setFileExcluded(id, true, true);
+				w.setFileExcluded(id, true, System.currentTimeMillis(), true);
 			}
 			w.commit();
 		}

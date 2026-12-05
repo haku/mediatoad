@@ -307,7 +307,7 @@ public class MediaMetadataStore {
 
 		// Only set when file is really (as far as this code can tell) seen for the first time.
 		// Not back-filling as better to have no data than made up (all the same) data.
-		if (otherIds.size() < 1) w.setAddedIfNewer(fileData.getId(), System.currentTimeMillis());
+		if (otherIds.size() < 1) w.setAddedIfOlder(fileData.getId(), System.currentTimeMillis());
 
 		if (this.verboseLog) {
 			LOG.info("New [merged={}]: {}",

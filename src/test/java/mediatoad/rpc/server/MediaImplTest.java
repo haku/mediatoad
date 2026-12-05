@@ -235,8 +235,8 @@ public class MediaImplTest {
 		final String tag = "foo";
 		final String id = mockMediaMetadataStore.addFileWithNameAndSuffexAndTagsAndContent(name, ".mp3", fileContent.getBytes(StandardCharsets.UTF_8), tag);
 		try (final WritableMediaDb w = this.mediaDb.getWritable()) {
-			w.setAddedIfNewer(id, 1231231230000L);
-			w.setFileExcluded(id, true, true);
+			w.setAddedIfOlder(id, 1231231230000L);
+			w.setFileExcluded(id, true, System.currentTimeMillis(), true);
 			w.addTag(id, "other", "class1", time);
 			w.commit();
 		}
@@ -507,7 +507,7 @@ public class MediaImplTest {
 		mockContent.addMockItem(id2, node);
 
 		try (final WritableMediaDb w = this.mediaDb.getWritable()) {
-			w.setFileExcluded(id2, true, true);
+			w.setFileExcluded(id2, true, System.currentTimeMillis(), true);
 			w.commit();
 		}
 

@@ -4,25 +4,47 @@ import java.math.BigInteger;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
-
+// TODO rename?
 class HashAndTags {
 
 	private final BigInteger sha1;
 	private final BigInteger md5;
 	private final List<ImportedTag> tags;
 
+	private final long added;
+	private final long played;
+	private final int start;
+	private final int complete;
+	private final boolean excluded;
+	private final long excluded_mod;
+
 	public static HashAndTags sha1(final BigInteger sha1, final List<ImportedTag> tags) {
-		return new HashAndTags(sha1, null, tags);
+		return new HashAndTags(sha1, null, tags, 0, 0, 0, 0, false, 0);
 	}
 
 	public static HashAndTags md5(final BigInteger md5, final List<ImportedTag> tags) {
-		return new HashAndTags(null, md5, tags);
+		return new HashAndTags(null, md5, tags, 0, 0, 0, 0, false, 0);
 	}
 
-	private HashAndTags(final BigInteger sha1, final BigInteger md5, final List<ImportedTag> tags) {
+	private HashAndTags(
+			final BigInteger sha1,
+			final BigInteger md5,
+			final List<ImportedTag> tags,
+			final long added,
+			final long played,
+			final int start,
+			final int complete,
+			final boolean excluded,
+			final long excluded_mod) {
 		this.sha1 = sha1;
 		this.md5 = md5;
 		this.tags = tags;
+		this.added = added;
+		this.played = played;
+		this.start = start;
+		this.complete = complete;
+		this.excluded = excluded;
+		this.excluded_mod = excluded_mod;
 	}
 
 	public BigInteger getSha1() {
@@ -34,7 +56,27 @@ class HashAndTags {
 	}
 
 	public Collection<ImportedTag> getTags() {
+		if (this.tags == null) return List.of();
 		return this.tags;
+	}
+
+	public long getAdded() {
+		return this.added;
+	}
+	public long getPlayed() {
+		return this.played;
+	}
+	public int getStart() {
+		return this.start;
+	}
+	public int getComplete() {
+		return this.complete;
+	}
+	public boolean isExcluded() {
+		return this.excluded;
+	}
+	public long getExcluded_mod() {
+		return this.excluded_mod;
 	}
 
 	@Override

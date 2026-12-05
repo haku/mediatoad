@@ -114,10 +114,12 @@ public class MediaDb {
 				+ "last_played INT NOT NULL DEFAULT 0, "
 				+ "start_count INT NOT NULL DEFAULT 0, "
 				+ "complete_count INT NOT NULL DEFAULT 0, "
-				+ "excluded INT(1) NOT NULL DEFAULT 0"
+				+ "excluded INT(1) NOT NULL DEFAULT 0,"
+				+ "excluded_mod INT NOT NULL DEFAULT 0"
 				+ ");");
 		Sqlite.addColumnIfMissing(this.dbConn, "playback", "added", "INT NOT NULL DEFAULT 0");
 		Sqlite.addColumnIfMissing(this.dbConn, "playback", "excluded", "INT(1) NOT NULL DEFAULT 0");
+		Sqlite.addColumnIfMissing(this.dbConn, "playback", "excluded_mod", "INT NOT NULL DEFAULT 0");
 
 		executeSql("CREATE TABLE IF NOT EXISTS nodeprefs ("
 				+ "id STRING NOT NULL, "

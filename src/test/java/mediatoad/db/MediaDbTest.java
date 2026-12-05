@@ -474,8 +474,8 @@ public class MediaDbTest {
 
 		// both should get written cos either missing or new row.
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			w.setAddedIfNewer("existing", 2222222222000L);
-			w.setAddedIfNewer("new", 3333333333000L);
+			assertTrue(w.setAddedIfOlder("existing", 2222222222000L));  // overwrite default 0
+			assertTrue(w.setAddedIfOlder("new", 3333333333000L));       // add new row
 			w.commit();
 		}
 		assertEquals(2222222222000L, this.undertest.getPlayback("existing").getAddedMillis());
@@ -483,17 +483,35 @@ public class MediaDbTest {
 
 		// should get written cos older.
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			w.setAddedIfNewer("existing", 1111111111000L);
+			assertTrue(w.setAddedIfOlder("existing", 1111111111000L));
 			w.commit();
 		}
 		assertEquals(1111111111000L, this.undertest.getPlayback("existing").getAddedMillis());
 
 		// should be ignored cos newer.
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			w.setAddedIfNewer("existing", 4444444444000L);
+			assertFalse(w.setAddedIfOlder("existing", 4444444444000L));
 			w.commit();
 		}
 		assertEquals(1111111111000L, this.undertest.getPlayback("existing").getAddedMillis());
+	}
+
+	@Test
+	public void itSetLastPlayedDate() throws Exception {
+		try (final WritableMediaDb w = this.undertest.getWritable()) {
+			w.recordPlayback("existing1", 1111111111000L, false);
+			w.recordPlayback("existing3", 3333333333000L, false);
+			w.commit();
+		}
+		try (final WritableMediaDb w = this.undertest.getWritable()) {
+			assertTrue(w.setLastPlayedIfNewer("existing1", 2222222222000L));   // overwrite
+			assertFalse(w.setLastPlayedIfNewer("existing3", 2222222222000L));  // ignore
+			assertTrue(w.setLastPlayedIfNewer("new", 1111111111000L));         // add new row
+			w.commit();
+		}
+		assertEquals(2222222222000L, this.undertest.getPlayback("existing1").getLastPlayedMillis());
+		assertEquals(3333333333000L, this.undertest.getPlayback("existing3").getLastPlayedMillis());
+		assertEquals(1111111111000L, this.undertest.getPlayback("new").getLastPlayedMillis());
 	}
 
 	@Test
@@ -532,17 +550,57 @@ public class MediaDbTest {
 	}
 
 	@Test
+	public void itSetsStartAndCompleteCount() throws Exception {
+		try (final WritableMediaDb w = this.undertest.getWritable()) {
+			w.recordPlayback("existing", 1234567890000L, false);
+			w.commit();
+		}
+
+		try (final WritableMediaDb w = this.undertest.getWritable()) {
+			assertTrue(w.setStartOrCompleteCountIfLarger("existing", 5, 4));
+			assertTrue(w.setStartOrCompleteCountIfLarger("new", 9, 8));
+			w.commit();
+		}
+		assertEquals(5, this.undertest.getPlayback("existing").getStartCount());
+		assertEquals(4, this.undertest.getPlayback("existing").getCompleteCount());
+		assertEquals(9, this.undertest.getPlayback("new").getStartCount());
+		assertEquals(8, this.undertest.getPlayback("new").getCompleteCount());
+
+		// should not change.
+		assertFalse(this.undertest.writeFn(w -> w.setStartOrCompleteCountIfLarger("existing", 3, 3)));
+		assertEquals(5, this.undertest.getPlayback("existing").getStartCount());
+		assertEquals(4, this.undertest.getPlayback("existing").getCompleteCount());
+
+		// just start.
+		assertTrue(this.undertest.writeFn(w -> w.setStartOrCompleteCountIfLarger("existing", 10, 3)));
+		assertEquals(10, this.undertest.getPlayback("existing").getStartCount());
+		assertEquals(4, this.undertest.getPlayback("existing").getCompleteCount());
+
+		// just end.
+		assertTrue(this.undertest.writeFn(w -> w.setStartOrCompleteCountIfLarger("existing", 9, 9)));
+		assertEquals(10, this.undertest.getPlayback("existing").getStartCount());
+		assertEquals(9, this.undertest.getPlayback("existing").getCompleteCount());
+	}
+
+	@Test
 	public void itMarkesFileAsExcluded() throws Exception {
 		assertNull(this.undertest.getPlayback("myid"));
 
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			w.setFileExcluded("myid", false, true);
+			assertTrue(w.setFileExcluded("myid", false, System.currentTimeMillis(), true));
 			w.commit();
 		}
 		assertFalse(this.undertest.getPlayback("myid").isExcluded());
 
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			w.setFileExcluded("myid", true, true);
+			assertTrue(w.setFileExcluded("myid", true, System.currentTimeMillis(), true));
+			w.commit();
+		}
+		assertTrue(this.undertest.getPlayback("myid").isExcluded());
+
+		// no change as modified in the past.
+		try (final WritableMediaDb w = this.undertest.getWritable()) {
+			assertFalse(w.setFileExcluded("myid", false, 1234567890000L, false));
 			w.commit();
 		}
 		assertTrue(this.undertest.getPlayback("myid").isExcluded());

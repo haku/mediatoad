@@ -540,7 +540,7 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 
 		try (final WritableMediaDb w = this.mediaDb.getWritable()) {
 			for (final ExcludedChange change : request.getChangeList()) {
-				w.setFileExcluded(change.getId(), change.getExcluded(), false);
+				w.setFileExcluded(change.getId(), change.getExcluded(), System.currentTimeMillis(), false);
 			}
 			w.commit();
 		}

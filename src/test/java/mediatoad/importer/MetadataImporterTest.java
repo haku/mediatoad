@@ -29,6 +29,7 @@ import mediatoad.FakeScheduledExecutorService;
 import mediatoad.db.InMemoryMediaDb;
 import mediatoad.db.MediaDb;
 import mediatoad.db.MediaMetadataStore;
+import mediatoad.db.Playback;
 import mediatoad.db.Tag;
 import mediatoad.db.WritableMediaDb;
 import mediatoad.media.StoringMediaIdCallback;
@@ -137,6 +138,35 @@ public class MetadataImporterTest {
 				));
 
 		assertEquals(5, this.undertest.getCountOfImportedTags());
+	}
+
+	@Test
+	public void itImportsPlybackStuff() throws Exception {
+		final File mediaFileA = this.tmp.newFile();
+		FileUtils.writeStringToFile(mediaFileA, "desu", "UTF-8");
+		final String sha1 = HashHelper.sha1(mediaFileA).toString(16);
+
+		final StoringMediaIdCallback cbA = new StoringMediaIdCallback();
+		this.mediaMetadataStore.idForFile(mediaFileA, BigInteger.ZERO, null, cbA);
+		final String fileIdA = cbA.getMediaId();
+
+		final File dropFile = new File(this.dropDir, "my drop file.json");
+		FileUtils.writeStringToFile(dropFile, "["
+				+ "{\"sha1\": \"" + sha1 + "\","
+				+ "\"added\": 123456789000,"
+				+ "\"played\": 9876543210000,"
+				+ "\"start\": 456,"
+				+ "\"complete\": 123,"
+				+ "\"excluded\": false,"
+				+ "\"excluded_mod\": 912345678000"
+				+ "}"
+				+ "]", "UTF-8");
+
+		this.undertest.processDropDir();
+		assertFalse(dropFile.exists());
+
+		final Playback actual = this.mediaDb.getPlayback(fileIdA);
+		assertEquals(new Playback(123456789000L, 9876543210000L, 456, 123, false), actual);
 	}
 
 	@Test
