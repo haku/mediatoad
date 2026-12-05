@@ -587,13 +587,13 @@ public class MediaDbTest {
 		assertNull(this.undertest.getPlayback("myid"));
 
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			assertTrue(w.setFileExcluded("myid", false, System.currentTimeMillis(), true));
+			assertTrue(w.setFileExcluded("myid", false, 2234567890000L, true));
 			w.commit();
 		}
 		assertFalse(this.undertest.getPlayback("myid").isExcluded());
 
 		try (final WritableMediaDb w = this.undertest.getWritable()) {
-			assertTrue(w.setFileExcluded("myid", true, System.currentTimeMillis(), true));
+			assertTrue(w.setFileExcluded("myid", true, 2234567890001L, true));
 			w.commit();
 		}
 		assertTrue(this.undertest.getPlayback("myid").isExcluded());
