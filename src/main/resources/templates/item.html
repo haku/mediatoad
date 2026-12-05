@@ -26,10 +26,17 @@
 		{{/is_video}}
 
 		{{#is_audio}}
+		{{#art_path}}
+		<img src="{{art_path}}">
+		<div class="nav">
+			{{#previous_path}}<a class="previous" href="{{previous_path}}"></a>{{/previous_path}}
+			{{#next_path}}<a class="next" href="{{next_path}}"></a>{{/next_path}}
+		</div>
+		{{/art_path}}
 		<audio controls>
 			<source src="{{item_path}}" type="{{type}}" />
 			<p>[ Browser does not suport playing this file ]</p>
-		</video>
+		</audio>
 		{{/is_audio}}
 
 		{{#is_doc}}

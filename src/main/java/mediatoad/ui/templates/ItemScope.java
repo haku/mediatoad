@@ -20,6 +20,7 @@ public class ItemScope {
 	public boolean is_other;
 
 	public String item_path;
+	public String art_path;
 	public String item_file_name;
 	public String dir_path;
 	public String dir_name;

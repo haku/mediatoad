@@ -286,6 +286,10 @@ ul.items {
 .mainimage video, .mainimage audio, .mainimage .document {
   width: 100%;
 }
+.mainimage audio {
+  position: relative;
+  z-index: 1;
+}
 .mainimage .document {
   height: 70vh;
 }

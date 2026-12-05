@@ -140,6 +140,8 @@ public class ItemServlet extends HttpServlet {
 		itemScope.is_other = !itemScope.is_img && !itemScope.is_video && !itemScope.is_audio && !itemScope.is_doc;
 
 		itemScope.item_path = "../" + C.CONTENT_PATH_PREFIX + item.getId() + "." + item.getFormat().getExt();
+		final ContentItem art = item.getArt();
+		if (art != null) itemScope.art_path = "../" + C.CONTENT_PATH_PREFIX + art.getId() + "." + art.getFormat().getExt();
 		itemScope.item_file_name = item.getFile().getName();
 		itemScope.dir_path = "../d/" + node.getId();
 		itemScope.dir_name = node.getTitle();
