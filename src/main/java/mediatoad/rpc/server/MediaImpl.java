@@ -703,11 +703,15 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 	}
 
 	private static MediaNode nodeToRpcNode(final ContentNode node) {
-		return MediaNode.newBuilder()
+		final MediaNode.Builder ret = MediaNode.newBuilder()
 				.setId(node.getId())
 				.setTitle(node.getTitle())
-				.setParentId(node.getParentId())
-				.build();
+				.setParentId(node.getParentId());
+
+		final ContentItem art = node.getArt();
+		if (art != null) ret.setArtId(art.getId());
+
+		return ret.build();
 	}
 
 	private static MediaItem itemToRpcItem(final ContentItem item, final String sha1, final Playback playback, final Collection<Tag> tags) {
@@ -721,6 +725,9 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 				.setSha1(StringUtils.leftPad(sha1, 40, '0'))
 				.setDurationMillis(item.getDurationMillis())
 				.setExcluded(playback != null ? playback.isExcluded() : false);
+
+		final ContentItem art = item.getArt();
+		if (art != null) builder.setArtId(art.getId());
 
 		if (playback != null) {
 			if (playback.getAddedMillis() > 0L) builder.setAddedMillis(playback.getAddedMillis());
