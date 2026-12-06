@@ -133,7 +133,7 @@ public class MockContent {
 			path = null;
 		}
 
-		final ContentNode node = new ContentNode(id.replace(" ", ""), parent.getId(), id, dir, path, authlist, collection, null);
+		final ContentNode node = new ContentNode(id.replace(" ", ""), parent.getId(), id, dir, path, authlist, collection, false, null);
 		this.contentTree.addNode(node);
 		parent.addNodeIfAbsent(node);
 		return node;

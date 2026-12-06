@@ -64,6 +64,7 @@ service Media {
   rpc HasMedia (HasMediaRequest) returns (HasMediaReply) {}
   rpc ReadMedia (ReadMediaRequest) returns (stream ReadMediaReply) {}
   rpc ListNode (ListNodeRequest) returns (ListNodeReply) {}
+  rpc ListAlbums (ListAlbumsRequest) returns (ListAlbumsReply) {}
   rpc Search (SearchRequest) returns (SearchReply) {}
   rpc ChooseMedia (ChooseMediaRequest) returns (ChooseMediaReply) {}
   rpc RecordPlayback (RecordPlaybackRequest) returns (RecordPlaybackReply) {}
@@ -114,6 +115,19 @@ message ListNodeReply {
   MediaNode node = 1;
   repeated MediaNode child = 2;
   repeated MediaItem item = 3;
+}
+
+message Album {
+  string title = 1;
+  string node_id = 2;
+  optional string art_id = 3;
+  int32 audio_item_count = 4;
+  int32 video_item_count = 5;
+}
+message ListAlbumsRequest {
+}
+message ListAlbumsReply {
+  repeated Album album = 1;
 }
 
 enum SortField {

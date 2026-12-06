@@ -304,9 +304,10 @@ public class MediaIndex implements FileListener {
 				? title + " (restricted)"
 				: title;
 		final String collection = file != null ? MediaCollections.forDir(file) : null;
+		final boolean isAlbum = file != null ? Albums.isAlbum(file) : false;
 		final String sortName = file != null ? file.getAbsolutePath().toLowerCase() : null;
 
-		final ContentNode newNode = new ContentNode(id, parentNode.getId(), modTitle, file, path, authList, collection, sortName);
+		final ContentNode newNode = new ContentNode(id, parentNode.getId(), modTitle, file, path, authList, collection, isAlbum, sortName);
 		if (parentNode.addNodeIfAbsent(newNode)) {
 			this.contentTree.addNode(newNode);
 			return newNode;

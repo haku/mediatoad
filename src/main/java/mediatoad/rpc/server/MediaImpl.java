@@ -53,6 +53,7 @@ import mediatoad.media.ContentTree;
 import mediatoad.rpc.MediaGrpc;
 import mediatoad.rpc.MediaToadProto.AboutReply;
 import mediatoad.rpc.MediaToadProto.AboutRequest;
+import mediatoad.rpc.MediaToadProto.Album;
 import mediatoad.rpc.MediaToadProto.ChooseMediaReply;
 import mediatoad.rpc.MediaToadProto.ChooseMediaRequest;
 import mediatoad.rpc.MediaToadProto.ChooseMethod;
@@ -60,6 +61,8 @@ import mediatoad.rpc.MediaToadProto.ExcludedChange;
 import mediatoad.rpc.MediaToadProto.FileExistance;
 import mediatoad.rpc.MediaToadProto.HasMediaReply;
 import mediatoad.rpc.MediaToadProto.HasMediaRequest;
+import mediatoad.rpc.MediaToadProto.ListAlbumsReply;
+import mediatoad.rpc.MediaToadProto.ListAlbumsRequest;
 import mediatoad.rpc.MediaToadProto.ListNodeReply;
 import mediatoad.rpc.MediaToadProto.ListNodeRequest;
 import mediatoad.rpc.MediaToadProto.MediaItem;
@@ -193,6 +196,30 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 		catch (final SQLException e) {
 			responseObserver.onError(Status.INTERNAL.withDescription(e.getMessage()).asRuntimeException());
 			return;
+		}
+
+		responseObserver.onNext(reply.build());
+		responseObserver.onCompleted();
+	}
+
+	@Override
+	public void listAlbums(final ListAlbumsRequest request, final StreamObserver<ListAlbumsReply> responseObserver) {
+		final User user = JwtInterceptor.USER_CONTEXT_KEY.get();
+
+		final ListAlbumsReply.Builder reply = ListAlbumsReply.newBuilder();
+		for (final ContentNode n : this.contentTree.getAlbums()) {
+			if (!n.isUserAuth(user)) continue;
+
+			final Album.Builder builder = Album.newBuilder()
+					.setTitle(n.getTitle())
+					.setNodeId(n.getId())
+					.setAudioItemCount(n.getItemCount(ContentGroup.AUDIO))
+					.setVideoItemCount(n.getItemCount(ContentGroup.VIDEO));
+
+			final ContentItem art = n.getArt();
+			if (art != null) builder.setArtId(art.getId());
+
+			reply.addAlbum(builder.build());
 		}
 
 		responseObserver.onNext(reply.build());

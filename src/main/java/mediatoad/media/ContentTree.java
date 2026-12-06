@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentSkipListSet;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,6 +45,7 @@ public class ContentTree {
 	private final AuthSet authSet = new AuthSet();
 	private final Map<String, ContentNode> contentNodes = new ConcurrentHashMap<>();
 	private final Map<String, ContentNode> contentNodePaths = new ConcurrentHashMap<>();
+	private final Set<ContentNode> albums = new ConcurrentSkipListSet<>(ContentNode.Order.TITLE_CASE_INSENSITIVE);
 	private final ContentNode rootNode;
 	private final Map<String, ContentItem> contentItems = new ConcurrentHashMap<>();
 
@@ -107,6 +109,7 @@ public class ContentTree {
 	public void addNode (final ContentNode node) {
 		this.authSet.add(node.getAuthList());
 		this.contentNodes.put(node.getId(), node);
+		if (node.isAlbum()) this.albums.add(node);
 		addNodePath(node);
 	}
 
@@ -128,6 +131,10 @@ public class ContentTree {
 	private void removeNodePath(final ContentNode node) {
 		if (node.getPath() == null) return;
 		this.contentNodePaths.remove(node.getPath(), node);
+	}
+
+	public Set<ContentNode> getAlbums() {
+		return this.albums;
 	}
 
 	public ContentItem getItem(final String id) {
@@ -181,6 +188,7 @@ public class ContentTree {
 			if (file.equals(e.getValue().getFile())) {
 				nodeIttr.remove();
 				removeNodePath(e.getValue());
+				this.albums.remove(e.getValue());
 				removeNodesAndItemsInNode(e.getValue());
 				removeNodeFromParent(e.getValue());
 				removeCount += 1;
@@ -205,6 +213,7 @@ public class ContentTree {
 		node.withEachNode((n) -> {
 			this.contentNodes.remove(n.getId());
 			removeNodePath(n);
+			this.albums.remove(node);
 
 			// in theory this recursively getting a lock on a node via withEachNode() while within a lock
 			// could deadlock, but lets see if that ever happens in practice before switching to a list copy.
@@ -227,6 +236,7 @@ public class ContentTree {
 		if (isContainerEmptyAndRemoveable(parentNode)) {
 			this.contentNodes.remove(parentNode.getId());
 			removeNodePath(parentNode);
+			this.albums.remove(node);
 			removeNodeFromParent(parentNode);
 		}
 	}
@@ -249,6 +259,7 @@ public class ContentTree {
 		if (isContainerEmptyAndRemoveable(parentNode)) {
 			this.contentNodes.remove(parentNode.getId());
 			removeNodePath(parentNode);
+			this.albums.remove(parentNode);
 			removeNodeFromParent(parentNode);
 		}
 	}

@@ -27,6 +27,7 @@ public class ContentNode extends AbstractContent {
 	private final String path;
 	private final AuthList authList;
 	private final String collection;
+	private final boolean isAlbum;
 
 	private final List<ContentNode> nodes = new ArrayList<>();
 	protected final Collection<ContentItem> items;
@@ -35,7 +36,7 @@ public class ContentNode extends AbstractContent {
 	private volatile long lastModified = 0L;
 
 	public ContentNode (final String id, final String parentId, final String title, final String sortKey) {
-		this(id, parentId, title, null, null, null, null, sortKey);
+		this(id, parentId, title, null, null, null, null, false, sortKey);
 	}
 
 	public ContentNode(
@@ -46,8 +47,9 @@ public class ContentNode extends AbstractContent {
 			final String path,
 			final AuthList authList,
 			final String collection,
+			final boolean isAlbum,
 			final String sortKey) {
-		this(id, parentId, title, dir, path, authList, collection, sortKey, new ArrayList<>());
+		this(id, parentId, title, dir, path, authList, collection, isAlbum, sortKey, new ArrayList<>());
 	}
 
 	protected ContentNode(
@@ -58,6 +60,7 @@ public class ContentNode extends AbstractContent {
 			final String path,
 			final AuthList authList,
 			final String collection,
+			final boolean isAlbum,
 			final String sortKey,
 			final Collection<ContentItem> itemsCollection) {
 		super(id, parentId, title);
@@ -65,6 +68,7 @@ public class ContentNode extends AbstractContent {
 		this.file = dir;
 		this.path = path;
 		this.authList = authList;
+		this.isAlbum = isAlbum;
 		this.collection = collection;
 		this.sortKey = sortKey;
 		this.items = itemsCollection;
@@ -134,6 +138,10 @@ public class ContentNode extends AbstractContent {
 		return this.collection;
 	}
 
+	public boolean isAlbum() {
+		return this.isAlbum;
+	}
+
 	public String getSortKey() {
 		return this.sortKey;
 	}
@@ -173,6 +181,12 @@ public class ContentNode extends AbstractContent {
 	public int getItemCount() {
 		synchronized (this.items) {
 			return this.items.size();
+		}
+	}
+
+	public int getItemCount(final ContentGroup group) {
+		synchronized (this.items) {
+			return (int) this.items.stream().filter(i -> i.getFormat().getContentGroup() == group).count();
 		}
 	}
 
@@ -333,7 +347,8 @@ public class ContentNode extends AbstractContent {
 		ID {
 			@Override
 			public int compare(final ContentNode a, final ContentNode b) {
-				return a.id.compareTo(b.id);
+				// TODO this needs to use getId() instead of .id for the couple of places mock(ContentNode.class) is used.
+				return a.getId().compareTo(b.getId());
 			}
 		};
 

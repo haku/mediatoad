@@ -74,10 +74,13 @@ import mediatoad.media.ContentNode;
 import mediatoad.media.ContentTree;
 import mediatoad.media.MediaFormat;
 import mediatoad.media.MockContent;
+import mediatoad.rpc.MediaToadProto.Album;
 import mediatoad.rpc.MediaToadProto.ExcludedChange;
 import mediatoad.rpc.MediaToadProto.FileExistance;
 import mediatoad.rpc.MediaToadProto.HasMediaReply;
 import mediatoad.rpc.MediaToadProto.HasMediaRequest;
+import mediatoad.rpc.MediaToadProto.ListAlbumsReply;
+import mediatoad.rpc.MediaToadProto.ListAlbumsRequest;
 import mediatoad.rpc.MediaToadProto.ListNodeReply;
 import mediatoad.rpc.MediaToadProto.ListNodeRequest;
 import mediatoad.rpc.MediaToadProto.MediaItem;
@@ -222,6 +225,27 @@ public class MediaImplTest {
 		reset(respObs);
 		this.ctxWithUser.run(() -> this.undertest.listNode(ListNodeRequest.newBuilder().setNodeId("nodeid").setCollectionName("A Collection").build(), respObs));
 		verify(respObs).onNext(expected2);
+		verify(respObs).onCompleted();
+	}
+
+	@Test
+	public void itListsAlbums() throws Exception {
+		final ContentNode nodeRoot = mockNode("root");
+		final ContentNode n1 = mockNode("n1", nodeRoot.getId(), true);
+		final ContentItem art = mockItem("art1", n1.getId());
+		when(n1.getArt()).thenReturn(art);
+
+		final ListAlbumsReply expected = ListAlbumsReply.newBuilder()
+				.addAlbum(Album.newBuilder()
+						.setTitle("title for n1")
+						.setNodeId("n1")
+						.setArtId("art1")
+						.build())
+				.build();
+
+		final StreamObserver<ListAlbumsReply> respObs = mock(ServerCallStreamObserver.class);
+		this.ctxWithUser.run(() -> this.undertest.listAlbums(ListAlbumsRequest.newBuilder().build(), respObs));
+		verify(respObs).onNext(expected);
 		verify(respObs).onCompleted();
 	}
 
@@ -635,11 +659,16 @@ public class MediaImplTest {
 	}
 
 	private ContentNode mockNode(final String id, final String parentId) {
+		return mockNode(id, parentId, false);
+	}
+
+	private ContentNode mockNode(final String id, final String parentId, final boolean isAlbum) {
 		final ContentNode node = mock(ContentNode.class);
 		when(node.getId()).thenReturn(id);
 		when(node.getTitle()).thenReturn("title for " + id);
 		when(node.getParentId()).thenReturn(parentId);
 		when(node.isUserAuth(this.user)).thenReturn(true);
+		when(node.isAlbum()).thenReturn(isAlbum);
 		this.contentTree.addNode(node);
 		return node;
 	}

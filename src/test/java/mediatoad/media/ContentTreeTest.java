@@ -105,8 +105,8 @@ public class ContentTreeTest {
 		final String bPath = FileHelper.rootAndPath(bRoot, bDir);
 		assertEquals(aPath, bPath);
 
-		final ContentNode aNode = new ContentNode("id-a", "0", "title-a", aDir, aPath, null, null, null);
-		final ContentNode bNode = new ContentNode("id-b", "0", "title-b", bDir, bPath, null, null, null);
+		final ContentNode aNode = new ContentNode("id-a", "0", "title-a", aDir, aPath, null, null, false, null);
+		final ContentNode bNode = new ContentNode("id-b", "0", "title-b", bDir, bPath, null, null, false, null);
 
 		this.undertest.addNode(aNode);
 		this.undertest.addNode(bNode);
