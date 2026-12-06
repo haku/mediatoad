@@ -420,7 +420,9 @@ public class MediaImplTest {
 	@SuppressWarnings("resource")
 	@Test
 	public void itRecordsPlayback() throws Exception {
-		mockItemFileData("someid", "parent", 1);
+		final ContentNode node = mockNode("parent");
+		mockItem("someid", node.getId());
+
 		final long time = System.currentTimeMillis() - TimeUnit.MINUTES.toMillis(30);
 		final RecordPlaybackRequest req = RecordPlaybackRequest.newBuilder()
 				.setId("someid")
@@ -445,7 +447,7 @@ public class MediaImplTest {
 	@Test
 	public void itChecksAuthWhenRecordingPlayback() throws Exception {
 		final ContentNode node = mockNode("parent");
-		mockItem("someid", "parent");
+		mockItem("someid", node.getId());
 
 		final long time = System.currentTimeMillis() - TimeUnit.MINUTES.toMillis(30);
 		final RecordPlaybackRequest req = RecordPlaybackRequest.newBuilder()
