@@ -5,7 +5,7 @@ import java.io.IOException;
 
 public class Albums {
 
-	protected static final String ALBUM_FILE_NAME = ".collection";
+	protected static final String ALBUM_FILE_NAME = ".album";
 
 	public static boolean isAlbum(final File dir) throws IOException {
 		if (dir == null) throw new IllegalArgumentException("dir is null.");
