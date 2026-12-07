@@ -31,6 +31,8 @@ import javax.servlet.http.HttpSession;
 import javax.servlet.http.HttpUpgradeHandler;
 import javax.servlet.http.Part;
 
+import org.eclipse.jetty.http.DateParser;
+
 public class MockHttpServletRequest implements HttpServletRequest {
 
 	private String method = "GET";
@@ -47,7 +49,7 @@ public class MockHttpServletRequest implements HttpServletRequest {
 		this.method = method;
 	}
 
-	public void setRequestURI(String requestURI) {
+	public void setRequestURI(final String requestURI) {
 		this.requestURI = requestURI;
 	}
 
@@ -67,7 +69,7 @@ public class MockHttpServletRequest implements HttpServletRequest {
 		this.cookies.add(cookie);
 	}
 
-	public void setContent(byte[] bytes) {
+	public void setContent(final byte[] bytes) {
 		this.content = bytes;
 	}
 
@@ -104,14 +106,18 @@ public class MockHttpServletRequest implements HttpServletRequest {
 
 	@Override
 	public Enumeration<String> getHeaders (final String headerName) {
-		String value = this.headers.get(headerName);
+		final String value = this.headers.get(headerName);
 		if (value == null) return Collections.emptyEnumeration();
 		return Collections.enumeration(Collections.singleton(value));
 	}
 
 	@Override
-	public long getDateHeader (final String name) {
-		return -1;
+	public long getDateHeader(final String name) {
+		final String val = getHeader(name);
+		if (val == null) return -1;
+		final long date = DateParser.parseDate(val);
+		if (date == -1) throw new IllegalArgumentException("Cannot convert date: " + val);
+		return date;
 	}
 
 	@Override
