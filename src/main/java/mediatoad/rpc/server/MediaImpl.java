@@ -217,7 +217,7 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 					.setVideoItemCount(n.getItemCount(ContentGroup.VIDEO));
 
 			final ContentItem art = n.getArt();
-			if (art != null) builder.setArtId(art.getId());
+			if (art != null) builder.setArt(itemToMinimalRpcItem(art));
 
 			reply.addAlbum(builder.build());
 		}
@@ -736,7 +736,7 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 				.setParentId(node.getParentId());
 
 		final ContentItem art = node.getArt();
-		if (art != null) ret.setArtId(art.getId());
+		if (art != null) ret.setArt(itemToMinimalRpcItem(art));
 
 		return ret.build();
 	}
@@ -754,7 +754,7 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 				.setExcluded(playback != null ? playback.isExcluded() : false);
 
 		final ContentItem art = item.getArt();
-		if (art != null) builder.setArtId(art.getId());
+		if (art != null) builder.setArt(itemToMinimalRpcItem(art));
 
 		if (playback != null) {
 			if (playback.getAddedMillis() > 0L) builder.setAddedMillis(playback.getAddedMillis());
@@ -774,6 +774,14 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 		}
 
 		return builder.build();
+	}
+
+	private static MediaItem itemToMinimalRpcItem(final ContentItem item) {
+		return MediaItem.newBuilder()
+				.setId(item.getId())
+				.setMimeType(item.getFormat().getMime())
+				.setFileLength(item.getFileLength())
+				.build();
 	}
 
 }

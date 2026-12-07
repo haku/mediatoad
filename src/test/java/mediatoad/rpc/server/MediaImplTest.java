@@ -201,8 +201,12 @@ public class MediaImplTest {
 						.setId("itemid")
 						.setTitle("title for itemid")
 						.setMimeType("image/jpeg")
+						.setFileLength(13L)
+						.setDurationMillis(0)
 						.setExcluded(true)
 						.setSha1("0000000000000000000000000000000000f00b44")
+						.setFileCreatedMillis(0)
+						.setFileModifiedMillis(0)
 						.addTag(MediaTag.newBuilder().setTag("foo").setCls("cls").setModifiedMillis(1234567890L).build())
 						.setAddedMillis(1231231230000L)
 						.setLastPlayedMillis(1234567890000L)
@@ -239,7 +243,11 @@ public class MediaImplTest {
 				.addAlbum(Album.newBuilder()
 						.setTitle("title for n1")
 						.setNodeId("n1")
-						.setArtId("art1")
+						.setArt(MediaItem.newBuilder()
+								.setId("art1")
+								.setMimeType("image/jpeg")
+								.setFileLength(13L)
+								.build())
 						.build())
 				.build();
 
@@ -279,9 +287,12 @@ public class MediaImplTest {
 						.setTitle(name)
 						.setMimeType("audio/mpeg")
 						.setFileLength(file.length())
+						.setDurationMillis(0L)
 						.setFileCreatedMillis(123456789000L)
 						.setFileModifiedMillis(123456799000L)
 						.setSha1("0ade7c2cf97f75d009975f4d720d1fa6c19f4897")
+						.setStartCount(0)
+						.setCompleteCount(0)
 						.setAddedMillis(1231231230000L)
 						.setExcluded(true)
 						.addTag(MediaTag.newBuilder()
@@ -681,6 +692,7 @@ public class MediaImplTest {
 		when(item.getParentId()).thenReturn(parentId);
 		when(item.getTitle()).thenReturn("title for " + id);
 		when(item.getFormat()).thenReturn(MediaFormat.JPEG);
+		when(item.getFileLength()).thenReturn(13L);
 		this.contentTree.addItem(item);
 		return item;
 	}
