@@ -10,7 +10,7 @@
       version = "1";
 
       src = ./..;
-      mvnHash = "sha256-xsbietI/jWZCnd5tmmmd5igK6/1JfWu1hSjx6JHAZf0=";
+      mvnHash = "sha256-9VPJLJlvNHK1SFj0EpsaKDccWuSoV1AXUgUkMyC/dhc=";
 
       mvnJdk = my_jdk;
       mvnParameters = "-P offline";
