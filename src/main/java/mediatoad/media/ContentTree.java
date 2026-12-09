@@ -45,6 +45,7 @@ public class ContentTree {
 	private final AuthSet authSet = new AuthSet();
 	private final Map<String, ContentNode> contentNodes = new ConcurrentHashMap<>();
 	private final Map<String, ContentNode> contentNodePaths = new ConcurrentHashMap<>();
+	private final Map<String, Set<ContentNode>> collectionRoots = new ConcurrentHashMap<>();
 	private final Set<ContentNode> albums = new ConcurrentSkipListSet<>(ContentNode.Order.TITLE_CASE_INSENSITIVE);
 	private final ContentNode rootNode;
 	private final Map<String, ContentItem> contentItems = new ConcurrentHashMap<>();
@@ -109,8 +110,35 @@ public class ContentTree {
 	public void addNode (final ContentNode node) {
 		this.authSet.add(node.getAuthList());
 		this.contentNodes.put(node.getId(), node);
-		if (node.isAlbum()) this.albums.add(node);
 		addNodePath(node);
+
+		final String col = node.getCollection();
+		if (col != null && !col.equals(getNode(node.getParentId()).getCollection())) {
+			Set<ContentNode> roots = this.collectionRoots.get(col);
+			if (roots == null) {
+				final Set<ContentNode> newRoots = new ConcurrentSkipListSet<>(ContentNode.Order.SORT_KEY);
+				final Set<ContentNode> existing = this.collectionRoots.putIfAbsent(col, newRoots);
+				roots = existing != null ? existing : newRoots;
+			}
+			roots.add(node);
+		}
+
+		if (node.isAlbum()) this.albums.add(node);
+	}
+
+	/**
+	 * When a node is removed from this.contentNodes, so other maps can be updated.
+	 */
+	private void onNodeRemoved(final ContentNode node) {
+		if (node.getPath() != null) this.contentNodePaths.remove(node.getPath(), node);
+
+		final String col = node.getCollection();
+		if (col != null) {
+			final Set<ContentNode> roots = this.collectionRoots.get(col);
+			if (roots != null) roots.remove(node);
+		}
+
+		this.albums.remove(node);
 	}
 
 	public ContentNode getNodeByPath(final String path) {
@@ -128,9 +156,10 @@ public class ContentTree {
 				node.getFile().getAbsolutePath(), existing.getFile().getAbsolutePath(), existing.getPath());
 	}
 
-	private void removeNodePath(final ContentNode node) {
-		if (node.getPath() == null) return;
-		this.contentNodePaths.remove(node.getPath(), node);
+	public Set<ContentNode> getCollectionRoots(final String collectionName) {
+		final Set<ContentNode> ret = this.collectionRoots.get(collectionName);
+		if (ret == null) return Set.of();
+		return ret;
 	}
 
 	public Set<ContentNode> getAlbums() {
@@ -186,11 +215,10 @@ public class ContentTree {
 		while (nodeIttr.hasNext()) {
 			final Entry<String, ContentNode> e = nodeIttr.next();
 			if (file.equals(e.getValue().getFile())) {
-				nodeIttr.remove();
-				removeNodePath(e.getValue());
-				this.albums.remove(e.getValue());
-				removeNodesAndItemsInNode(e.getValue());
 				removeNodeFromParent(e.getValue());
+				nodeIttr.remove();
+				onNodeRemoved(e.getValue());
+				removeNodesAndItemsInNode(e.getValue());
 				removeCount += 1;
 			}
 		}
@@ -212,8 +240,7 @@ public class ContentTree {
 	private void removeNodesAndItemsInNode(final ContentNode node) {
 		node.withEachNode((n) -> {
 			this.contentNodes.remove(n.getId());
-			removeNodePath(n);
-			this.albums.remove(node);
+			onNodeRemoved(n);
 
 			// in theory this recursively getting a lock on a node via withEachNode() while within a lock
 			// could deadlock, but lets see if that ever happens in practice before switching to a list copy.
@@ -234,10 +261,9 @@ public class ContentTree {
 			LOG.error("Container '{}' not in its parent: '{}'.", node.getId(), node.getParentId());
 		}
 		if (isContainerEmptyAndRemoveable(parentNode)) {
-			this.contentNodes.remove(parentNode.getId());
-			removeNodePath(parentNode);
-			this.albums.remove(node);
 			removeNodeFromParent(parentNode);
+			this.contentNodes.remove(parentNode.getId());
+			onNodeRemoved(parentNode);
 		}
 	}
 
@@ -257,10 +283,9 @@ public class ContentTree {
 			LOG.error("Item '{}' not in its parent: '{}'.", item.getId(), item.getParentId());
 		}
 		if (isContainerEmptyAndRemoveable(parentNode)) {
-			this.contentNodes.remove(parentNode.getId());
-			removeNodePath(parentNode);
-			this.albums.remove(parentNode);
 			removeNodeFromParent(parentNode);
+			this.contentNodes.remove(parentNode.getId());
+			onNodeRemoved(parentNode);
 		}
 	}
 

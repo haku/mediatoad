@@ -175,9 +175,17 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 
 		final ListNodeReply.Builder reply = ListNodeReply.newBuilder();
 		reply.setNode(nodeToRpcNode(node));
-		for (final ContentNode n : node.nodesUserHasAuth(user)) {
-			if (collectionName != null && !collectionName.equals(n.getCollection())) continue;
-			reply.addChild(nodeToRpcNode(n));
+
+		if (collectionName != null && ContentGroup.ROOT.getId().equals(node.getId())) {
+			for (final ContentNode n : this.contentTree.getCollectionRoots(collectionName)) {
+				if (n.isUserAuth(user)) reply.addChild(nodeToRpcNode(n));
+			}
+		}
+		else {
+			for (final ContentNode n : node.nodesUserHasAuth(user)) {
+				if (collectionName != null && !collectionName.equals(n.getCollection())) continue;
+				reply.addChild(nodeToRpcNode(n));
+			}
 		}
 
 		final List<ContentItem> items = node.itemsUserHasAuth(user);

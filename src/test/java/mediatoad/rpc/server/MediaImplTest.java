@@ -175,17 +175,48 @@ public class MediaImplTest {
 		final ContentNode node1 = mockNode("node1", nodeRoot.getId());
 		when(node1.itemsUserHasAuth(this.user)).thenReturn(Collections.singletonList(item));
 
-		final ContentNode node2 = mockNode("node2", nodeRoot.getId());
+		final ContentNode node2 = mockNode("node2", nodeRoot.getId(), "A Collection");
 		when(node2.itemsUserHasAuth(this.user)).thenReturn(Collections.singletonList(item));
-		when(node2.getCollection()).thenReturn("A Collection");
 
 		when(nodeRoot.nodesUserHasAuth(this.user)).thenReturn(List.of(node1, node2));
+
+		final ListNodeReply expected0 = ListNodeReply.newBuilder()
+				.setNode(MediaNode.newBuilder()
+						.setId("0")
+						.setTitle("Root")
+						.setParentId("-1")
+						.build())
+				.addChild(MediaNode.newBuilder()
+						.setId("nodeid")
+						.setTitle("title for nodeid")
+						.setParentId("0")
+						.build())
+				.build();
+
+		final StreamObserver<ListNodeReply> respObs = mock(ServerCallStreamObserver.class);
+		this.ctxWithUser.run(() -> this.undertest.listNode(ListNodeRequest.newBuilder().setNodeId("0").build(), respObs));
+		verify(respObs).onNext(expected0);
+		verify(respObs).onCompleted();
+
+		final ListNodeReply expected0Col = ListNodeReply.newBuilder()
+				.setNode(expected0.getNode())
+				.addChild(MediaNode.newBuilder()
+						.setId("node2")
+						.setTitle("title for node2")
+						.setParentId("nodeid")
+						.build())
+				.build();
+
+		reset(respObs);
+		this.ctxWithUser.run(() -> this.undertest.listNode(ListNodeRequest.newBuilder().setNodeId("0").setCollectionName("A Collection").build(), respObs));
+		verify(respObs).onNext(expected0Col);
+		verify(respObs).onCompleted();
 
 		final ListNodeReply expected1 = ListNodeReply.newBuilder()
 				.setNode(MediaNode.newBuilder()
 						.setId("nodeid")
 						.setTitle("title for nodeid")
-						.setParentId("parent-for-nodeid")
+						.setParentId("0")
 						.build())
 				.addChild(MediaNode.newBuilder()
 						.setId("node1")
@@ -215,12 +246,12 @@ public class MediaImplTest {
 						.build())
 				.build();
 
-		final StreamObserver<ListNodeReply> respObs = mock(ServerCallStreamObserver.class);
+		reset(respObs);
 		this.ctxWithUser.run(() -> this.undertest.listNode(ListNodeRequest.newBuilder().setNodeId("nodeid").build(), respObs));
 		verify(respObs).onNext(expected1);
 		verify(respObs).onCompleted();
 
-		final ListNodeReply expected2 = ListNodeReply.newBuilder()
+		final ListNodeReply expected1Col = ListNodeReply.newBuilder()
 				.setNode(expected1.getNode())
 				.addChild(expected1.getChild(1))
 				.addItem(expected1.getItem(0))
@@ -228,7 +259,7 @@ public class MediaImplTest {
 
 		reset(respObs);
 		this.ctxWithUser.run(() -> this.undertest.listNode(ListNodeRequest.newBuilder().setNodeId("nodeid").setCollectionName("A Collection").build(), respObs));
-		verify(respObs).onNext(expected2);
+		verify(respObs).onNext(expected1Col);
 		verify(respObs).onCompleted();
 	}
 
@@ -668,19 +699,30 @@ public class MediaImplTest {
 	}
 
 	private ContentNode mockNode(final String id) {
-		return mockNode(id, "parent-for-" + id);
+		final ContentNode node = mockNode(id, "0");
+		this.contentTree.getRootNode().addNodeIfAbsent(node);
+		return node;
 	}
 
 	private ContentNode mockNode(final String id, final String parentId) {
-		return mockNode(id, parentId, false);
+		return mockNode(id, parentId, null);
+	}
+
+	private ContentNode mockNode(final String id, final String parentId, final String collection) {
+		return mockNode(id, parentId, collection, false);
 	}
 
 	private ContentNode mockNode(final String id, final String parentId, final boolean isAlbum) {
+		return mockNode(id, parentId, null, isAlbum);
+	}
+
+	private ContentNode mockNode(final String id, final String parentId, final String collection, final boolean isAlbum) {
 		final ContentNode node = mock(ContentNode.class);
 		when(node.getId()).thenReturn(id);
 		when(node.getTitle()).thenReturn("title for " + id);
 		when(node.getParentId()).thenReturn(parentId);
 		when(node.isUserAuth(this.user)).thenReturn(true);
+		when(node.getCollection()).thenReturn(collection);
 		when(node.isAlbum()).thenReturn(isAlbum);
 		this.contentTree.addNode(node);
 		return node;

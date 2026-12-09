@@ -229,6 +229,22 @@ public class ContentTreeTest {
 		assertThat(this.undertest.getRecent().getCopyOfItems(), hasSize(0));
 	}
 
+	@Test
+	public void itTracksCollectionRoots() throws Exception {
+		final ContentNode topLevelNoCol = this.mockContent.addMockDir("top-level");
+		final ContentNode topLevelCol1 = this.mockContent.addMockDir("top-level-col1", "col1");
+		final ContentNode subDir = this.mockContent.addMockDir("sub-dir", topLevelNoCol);
+		final ContentNode nestedCol1 = this.mockContent.addMockDir("col1", subDir, null, "col1");
+
+		assertEquals(Set.of(topLevelCol1, nestedCol1), this.undertest.getCollectionRoots("col1"));
+
+		this.undertest.removeFile(subDir.getFile());
+		assertEquals(Set.of(topLevelCol1), this.undertest.getCollectionRoots("col1"));
+
+		this.undertest.removeFile(topLevelCol1.getFile());
+		assertEquals(Set.of(), this.undertest.getCollectionRoots("col1"));
+	}
+
 	private static Consumer<ContentItem> sequentialTimeStamps() {
 		return new Consumer<>() {
 			@Override
