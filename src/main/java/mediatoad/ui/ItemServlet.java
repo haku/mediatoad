@@ -174,12 +174,6 @@ public class ItemServlet extends HttpServlet {
 			}
 		}
 
-		final StringBuilder details = new StringBuilder();
-		details.append(item.getTitle());
-		if (item.getWidth() > 0 && item.getHeight() > 0) {
-			details.append("\n").append(item.getWidth()).append(" × ").append(item.getHeight());
-		}
-
 		final FileData fileData;
 		final Playback playback;
 		if (this.mediaDb != null) {
@@ -195,22 +189,27 @@ public class ItemServlet extends HttpServlet {
 			fileData = null;
 			playback = null;
 		}
-
-		if (fileData != null) {
-			details.append("\n").append(FileHelper.readableFileSize(fileData.getSize()));
-			details.append("\nMD5: ").append(fileData.getMd5());
-		}
-
 		final String absolutePath = item.getFile().getAbsolutePath();
-		details.append("\n").append(absolutePath);
+
+		final StringBuilder details = new StringBuilder();
+		details.append("\n").append(item.getTitle());
+		if (item.getWidth() > 0 && item.getHeight() > 0) {
+			details.append("\n").append(item.getWidth()).append(" × ").append(item.getHeight());
+		}
+		if (fileData != null) details.append("\n").append(FileHelper.readableFileSize(fileData.getSize()));
+
 		if (playback != null) {
-			if (playback.getStartCount() > 0) details.append(String.format("\nplays: %s / %s", playback.getStartCount(), playback.getCompleteCount()));
+			if (playback.getStartCount() > 0) details.append(String.format("\nplays:    %s / %s  (started/completed)", playback.getStartCount(), playback.getCompleteCount()));
 			if (playback.getLastPlayedMillis() > 0) details.append("\nplayed:   ").append(formatDate(playback.getLastPlayedMillis()));
 			if (playback.getAddedMillis() > 0)      details.append("\nadded:    ").append(formatDate(playback.getAddedMillis()));
 			if (playback.isExcluded()) details.append("\nexcluded");
 		}
+
 		details.append("\ncreated:  ").append(formatDate(item.getCreatedMillis()));
 		details.append("\nmodified: ").append(formatDate(item.getModifiedMillis()));
+
+		if (fileData != null) details.append("\nMD5:      ").append(fileData.getMd5());
+		details.append("\n").append(absolutePath);
 		item.withEachAttachment(a -> {
 			details.append("\nattachment: ").append(a.getFile().getAbsolutePath()).append(" (").append(a.getFormat().getMime()).append(")");
 		});
@@ -231,7 +230,7 @@ public class ItemServlet extends HttpServlet {
 			}
 		}
 
-		itemScope.details = details.toString();
+		itemScope.details = details.toString().strip();
 
 		ServletCommon.setHtmlContentType(resp);
 		this.pageTemplate.get().execute(resp.getWriter(), new Object[] { pageScope, itemScope }).flush();
