@@ -61,9 +61,9 @@ public class RpcMetrics {
 	}
 
 	public static ClientInterceptor clientInterceptor(final String clientName) {
-		final EndpointRecorder recorder = new EndpointRecorder();
-		if (CLIENTS.put(clientName, recorder) != null) throw new IllegalArgumentException("Name already in use: " + clientName);
-		return new ClientMetricInterceptor(recorder);
+		final EndpointRecorder newRec = new EndpointRecorder();
+		final EndpointRecorder existing = CLIENTS.putIfAbsent(clientName, newRec);
+		return new ClientMetricInterceptor(existing != null ? existing : newRec);
 	}
 
 	public static Set<Entry<String, MethodMetrics>> serverMethodAndMetrics() {

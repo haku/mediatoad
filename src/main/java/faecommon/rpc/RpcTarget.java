@@ -33,13 +33,15 @@ public class RpcTarget {
 		final ManagedChannel chan = Grpc.newChannelBuilder(this.target, channelCredentials)
 				.intercept(RpcMetrics.clientInterceptor(this.target))
 				.build();
+
 		RpcMetrics.monitorChannel(chan, this.target);
+
 		return chan;
 	}
 
 	@Override
 	public String toString() {
-		return String.format("RpcTarget{%s, %s}", this.target, this.plainText);
+		return String.format("RpcTarget{%s, %s, %s}", this.target, this.plainText);
 	}
 
 	@Override
