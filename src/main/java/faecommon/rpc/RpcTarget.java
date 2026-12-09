@@ -41,7 +41,7 @@ public class RpcTarget {
 
 	@Override
 	public String toString() {
-		return String.format("RpcTarget{%s, %s, %s}", this.target, this.plainText);
+		return String.format("RpcTarget{%s, %s}", this.target, this.plainText);
 	}
 
 	@Override
