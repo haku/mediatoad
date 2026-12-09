@@ -21,6 +21,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.google.common.annotations.VisibleForTesting;
+
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.prometheus.metrics.core.metrics.GaugeWithCallback;
 import io.prometheus.metrics.model.registry.PrometheusRegistry;
 import mediatoad.media.MediaFormat;
@@ -56,6 +59,7 @@ public class MediaMetadataStore {
 	private final ExecutorService fsEx;
 	private final boolean verboseLog;
 
+	@SuppressFBWarnings(value = "EI_EXPOSE_REP")
 	public MediaMetadataStore(final MediaDb mediaDb, final ScheduledExecutorService dbEx, final ExecutorService fsEx, final boolean verboseLog) {
 		this.mediaDb = mediaDb;
 		this.dbEx = dbEx;
@@ -69,6 +73,8 @@ public class MediaMetadataStore {
 		registry.register(this.infoQueueMetric);
 	}
 
+	@SuppressFBWarnings(value = "EI_EXPOSE_REP")
+	@VisibleForTesting
 	public MediaDb getMediaDb() {
 		return this.mediaDb;
 	}

@@ -22,6 +22,7 @@ import org.slf4j.LoggerFactory;
 
 import com.google.common.annotations.VisibleForTesting;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import mediatoad.db.MediaDb;
 import mediatoad.db.WritableMediaDb;
 import mediatoad.importer.HashAndTags.ImportedTag;
@@ -195,6 +196,7 @@ public class MetadataImporter {
 		throw new IllegalStateException("MD5 " + md5 + " maps to multiple canonical IDs: " + ids);
 	}
 
+	@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "suffix is just constants and dates.")
 	private static void renameDropFile(final File file, final String suffix) throws IOException {
 		final File newFile = new File(file.getAbsolutePath() + suffix);
 		FileUtils.moveFile(file, newFile);

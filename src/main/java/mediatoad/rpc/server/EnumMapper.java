@@ -7,7 +7,7 @@ import mediatoad.rpc.MediaToadProto.SortField;
 
 public class EnumMapper {
 
-	public static Map<SortField, SortColumn> SORT_RPC_TO_MN = Map.of(
+	public static final Map<SortField, SortColumn> SORT_RPC_TO_MN = Map.of(
 			SortField.FILE_PATH, SortColumn.FILE_PATH,
 			SortField.DATE_ADDED, SortColumn.ADDED,
 			SortField.DURATION, SortColumn.DURATION,

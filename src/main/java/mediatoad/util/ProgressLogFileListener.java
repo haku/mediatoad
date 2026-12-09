@@ -7,6 +7,7 @@ import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import mediatoad.util.Watcher.EventResult;
 import mediatoad.util.Watcher.EventType;
 import mediatoad.util.Watcher.FileListener;
@@ -32,6 +33,7 @@ public class ProgressLogFileListener implements FileListener {
 	private volatile long byteCounter = 0L;
 	private volatile long lastUpdateNanos = 0L;
 
+	@SuppressFBWarnings(value = "VO_VOLATILE_INCREMENT", justification = "it is in a sync block.")
 	private void beforeFileProcessed (final File file) {
 		synchronized (this.LOCK) {
 			final long nowNanos = System.nanoTime();

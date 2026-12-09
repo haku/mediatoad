@@ -21,6 +21,7 @@ public class RecentContentNode extends ContentNode {
 
 	private final Map<String, AuthList> itemIdToAuth = new ConcurrentHashMap<>();
 
+	@SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "it is just storing something from the superclass.")
 	public RecentContentNode() {
 		super(
 				ContentGroup.RECENT.getId(),

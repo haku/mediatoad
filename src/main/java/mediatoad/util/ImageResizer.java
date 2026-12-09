@@ -29,6 +29,7 @@ import com.twelvemonkeys.contrib.exif.EXIFUtilities;
 import com.twelvemonkeys.contrib.exif.Orientation;
 import com.twelvemonkeys.contrib.tiff.TIFFUtilities;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.prometheus.metrics.core.datapoints.Timer;
 import io.prometheus.metrics.core.metrics.Histogram;
 import io.prometheus.metrics.model.snapshots.Unit;
@@ -158,6 +159,7 @@ public class ImageResizer {
 				new Rectangle(0, 0, pattern.getWidth(), pattern.getHeight()));
 	}
 
+	@SuppressFBWarnings("PATH_TRAVERSAL_IN")
 	private static void writeImageViaTmpFile (final BufferedImage outImg, final float quality, final File f) throws IOException {
 		final File ftmp = new File(f.getAbsolutePath() + ".tmp");
 		try {

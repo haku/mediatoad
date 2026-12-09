@@ -31,6 +31,7 @@ import io.jsonwebtoken.security.JwkSet;
 import io.jsonwebtoken.security.Jwks;
 import io.jsonwebtoken.security.PublicJwk;
 import mediatoad.auth.Users.User;
+import mediatoad.util.StringHelper;
 
 public class JwkLoader extends LocatorAdapter<Key> {
 
@@ -88,6 +89,7 @@ public class JwkLoader extends LocatorAdapter<Key> {
 		return Jwks.setParser().build().parse(rawJson);
 	}
 
+	@SuppressFBWarnings("CRLF_INJECTION_LOGS")
 	public void authorisePublicKey(final User callingUser, final String keyUsername, final PublicJwk<?> publicJwk) throws IOException {
 		if (StringUtils.isBlank(keyUsername)) throw new IllegalArgumentException("Missing username.");
 		if (!keyUsername.equals(publicJwk.getId()))
@@ -95,19 +97,25 @@ public class JwkLoader extends LocatorAdapter<Key> {
 		if (this.publicKeys.containsKey(keyUsername))
 			throw new IllegalArgumentException("username already in RPC auth file: " + keyUsername);
 
-		LOG.warn("{} adding JWT to auth file: {} {}", callingUser.getUsername(), keyUsername, publicJwk);
+		LOG.warn("{} adding JWT to auth file: {} {}",
+				StringHelper.firstLineMaxLength(callingUser.getUsername(), 50),
+				StringHelper.firstLineMaxLength(keyUsername, 50),
+				publicJwk);
 		updateAuthFile(keyUsername, s -> s.add(publicJwk));
 
 		this.recentRejectedPublicKeys.invalidate(keyUsername);
 	}
 
+	@SuppressFBWarnings("CRLF_INJECTION_LOGS")
 	public void revokePublicKey(final User callingUser, final String keyUsername) throws IOException {
 		if (StringUtils.isBlank(keyUsername)) throw new IllegalArgumentException("Missing username.");
 
 		final PublicJwk<?> revokedKey = this.publicKeys.get(keyUsername);
 
 		updateAuthFile(keyUsername, s -> s.removeIf(k -> k.getId().equals(keyUsername)));
-		LOG.warn("{} removed user from auth file: {}", callingUser.getUsername(), keyUsername);
+		LOG.warn("{} removed user from auth file: {}",
+				StringHelper.firstLineMaxLength(callingUser.getUsername(), 50),
+				StringHelper.firstLineMaxLength(keyUsername, 50));
 
 		this.recentRejectedPublicKeys.asMap().putIfAbsent(keyUsername, revokedKey);
 	}

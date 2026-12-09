@@ -3,6 +3,7 @@ package mediatoad.media;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -95,11 +96,11 @@ public class ContentTree {
 	}
 
 	Collection<ContentNode> getNodes () {
-		return this.contentNodes.values();
+		return Collections.unmodifiableCollection(this.contentNodes.values());
 	}
 
 	public Collection<ContentItem> getItems() {
-		return this.contentItems.values();
+		return Collections.unmodifiableCollection(this.contentItems.values());
 	}
 
 	public ContentNode getNode (final String id) {
@@ -146,7 +147,7 @@ public class ContentTree {
 	}
 
 	Set<String> getNodePaths() {
-		return this.contentNodePaths.keySet();
+		return Collections.unmodifiableSet(this.contentNodePaths.keySet());
 	}
 
 	private void addNodePath(final ContentNode node) {
@@ -159,11 +160,11 @@ public class ContentTree {
 	public Set<ContentNode> getCollectionRoots(final String collectionName) {
 		final Set<ContentNode> ret = this.collectionRoots.get(collectionName);
 		if (ret == null) return Set.of();
-		return ret;
+		return Collections.unmodifiableSet(ret);
 	}
 
 	public Set<ContentNode> getAlbums() {
-		return this.albums;
+		return Collections.unmodifiableSet(this.albums);
 	}
 
 	public ContentItem getItem(final String id) {

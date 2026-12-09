@@ -100,6 +100,7 @@ public class ItemServlet extends HttpServlet {
 		this.pageTemplate = servletCommon.mustacheTemplate("item.html");
 	}
 
+	@SuppressFBWarnings("VA_FORMAT_STRING_USES_NEWLINE")
 	@SuppressWarnings("resource")
 	@Override
 	protected void doGet(final HttpServletRequest req, final HttpServletResponse resp) throws ServletException, IOException {

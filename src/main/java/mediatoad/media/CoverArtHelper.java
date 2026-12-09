@@ -5,6 +5,8 @@ import java.io.FilenameFilter;
 import java.util.Arrays;
 import java.util.Locale;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+
 public class CoverArtHelper {
 
 	private static final String[] DIR_FILE_NAMES = new String[] { "folder", "cover", "album" };
@@ -13,6 +15,7 @@ public class CoverArtHelper {
 		throw new AssertionError();
 	}
 
+	@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "there is litterally zero user input in scope.")
 	public static File findCoverArt (final File file) {
 		final File dir = file.isDirectory() ? file : file.getParentFile();
 

@@ -6,6 +6,7 @@ import java.io.IOException;
 
 import org.apache.commons.io.FileUtils;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import mediatoad.ffmpeg.Ffmpeg;
 import mediatoad.util.HashHelper;
 import mediatoad.util.ImageResizer;
@@ -64,6 +65,7 @@ public class ThumbnailGenerator {
 		}
 	}
 
+	@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN")
 	private File chooseOutputFile(final File inF, final int size) {
 		final String outName = HashHelper.md5(inF.getAbsolutePath()).toString(16) + "_" + size + ".jpg";
 		final File outDir = new File(new File(this.cacheDir, outName.substring(0, 1)), outName.substring(1, 2));

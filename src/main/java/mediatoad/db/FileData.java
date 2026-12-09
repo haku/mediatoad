@@ -12,8 +12,8 @@ import mediatoad.util.HashHelper.Md5AndSha1;
 public class FileData {
 
 	// AUTOINCREMENT starts at 1 https://sqlite.org/autoinc.html
-	public static int DEFAULT_COLLECTION = 0;
-	public static int UNDEFINED_COLLECTION = -1;
+	public static final int DEFAULT_COLLECTION = 0;
+	public static final int UNDEFINED_COLLECTION = -1;
 
 	private final long size;
 	private final long modified;

@@ -22,6 +22,7 @@ import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.prometheus.metrics.core.metrics.Histogram;
 import io.prometheus.metrics.model.snapshots.Unit;
 
@@ -121,6 +122,7 @@ public class WritableMediaDb implements Closeable {
 		return MediaDb.readFileDataFromConn(this.conn, file);
 	}
 
+	@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "file column values are only from the file system.")
 	protected Collection<File> filesWithId(final String id) throws SQLException {
 		try (final PreparedStatement st = this.conn.prepareStatement("SELECT file FROM files WHERE id=?;")) {
 			st.setString(1, id);
@@ -134,6 +136,7 @@ public class WritableMediaDb implements Closeable {
 		}
 	}
 
+	@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "file column values are only from the file system.")
 	protected Collection<FileAndId> filesWithHash(final String hash) throws SQLException {
 		try (final PreparedStatement st = this.conn.prepareStatement("SELECT file,id FROM files WHERE hash=?;")) {
 			st.setString(1, hash);

@@ -28,6 +28,7 @@ import org.sqlite.SQLiteConfig.TransactionMode;
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import mediatoad.util.ExConsumer;
 import mediatoad.util.ExFunction;
 
@@ -254,6 +255,7 @@ public class MediaDb {
 		}
 	}
 
+	@SuppressFBWarnings("SQL_INJECTION_JDBC")
 	public Collection<String> getFilesWithHash(final Set<BigInteger> authIds, final String hash) throws SQLException {
 		final String sql = "SELECT file FROM files WHERE missing=0 AND hash=? AND " + SqlFragments.makeWhereAuth(authIds) + " ORDER BY file ASC;";
 		try (final PreparedStatement st = this.dbConn.prepareStatement(sql)) {
@@ -406,6 +408,7 @@ public class MediaDb {
 		}
 	}
 
+	@SuppressFBWarnings("SQL_INJECTION_JDBC")
 	protected static Collection<Tag> getTagsFromConn(final Connection conn, final String fileId, final boolean inclideHidden, final boolean includeDeleted) throws SQLException {
 		String query = SELECT_FROM_TAGS + "file_id=?";
 		if (!inclideHidden) query += " AND cls NOT LIKE '.%'";
@@ -429,6 +432,7 @@ public class MediaDb {
 		}
 	}
 
+	@SuppressFBWarnings("SQL_INJECTION_JDBC")
 	public List<TagFrequency> getTopTags(final Set<BigInteger> authIds, final String pathPrefix, final int collectionId, final int countLimit) throws SQLException {
 		final StringBuilder sql = new StringBuilder();
 		sql.append("SELECT DISTINCT tag, COUNT(DISTINCT file_id) AS freq FROM files, tags WHERE id=file_id AND deleted=0 AND cls NOT LIKE '.%' AND missing=0 AND");

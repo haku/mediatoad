@@ -455,6 +455,7 @@ public class MediaIndex implements FileListener {
 		});
 	}
 
+	@SuppressFBWarnings(value = "PATH_TRAVERSAL_IN", justification = "only strings from the file system go into file paths.")
 	private void findSubtitlesForItem(final ContentItem item, final File itemFile) throws IOException {
 		final File dir = itemFile.getParentFile();
 		if (dir == null) throw new NullPointerException("itemFile has null parent: " + itemFile);

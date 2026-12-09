@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import mediatoad.auth.Users;
 import mediatoad.db.MediaDb;
 import mediatoad.db.Tag;
@@ -24,13 +25,14 @@ public class AuthTagsUpdater implements Consumer<Collection<String>> {
 	private final ScheduledExecutorService dbEx;
 	private final Set<String> allAuthTags;
 
+	@SuppressFBWarnings("EI_EXPOSE_REP2")
 	public AuthTagsUpdater(final Users users, final MediaDb mediaDb, final ContentTree contentTree, final ScheduledExecutorService dbEx) {
 		this.mediaDb = mediaDb;
 		this.contentTree = contentTree;
 		this.dbEx = dbEx;
-		this.allAuthTags = users.allAuthTags();
+		this.allAuthTags = users != null ? users.allAuthTags() : Set.of();
 
-		mediaDb.setTagChangeListener(this);
+		if (mediaDb != null) mediaDb.setTagChangeListener(this);
 	}
 
 	@Override
