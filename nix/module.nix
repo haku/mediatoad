@@ -66,6 +66,7 @@
           DynamicUser = true;
           SupplementaryGroups = cfg.groups;
           StateDirectory = "mediatoad";
+          StateDirectoryMode = "0750";
 
           Restart = "always";
           RestartSec = "60";
