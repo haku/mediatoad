@@ -357,6 +357,8 @@ public class MediaIndexTest {
 			this.undertest.fileFound(this.tmp.getRoot(), file, null, null);
 		}
 		waitForEmptyQueue();
+		// FIXME still a race condition here?
+		// onUsed in fileFound() does not cover finding the art.
 
 		// Check things are in the tree.
 		final List<ContentNode> videoDirs = this.contentTree.getNode(ContentGroup.VIDEO.getId()).getCopyOfNodes();

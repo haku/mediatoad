@@ -47,6 +47,8 @@ public class ThumbsServlet extends MyFileServlet {
 	public Resource getResource(final String pathInContext) {
 		if (pathInContext.endsWith(".gz")) return null;
 
+		// TODO check if actually allowed to generate for video?
+
 		try {
 			final String id = this.servletCommon.idFromPath(pathInContext, null);
 			final ContentItem item = this.contentTree.getItem(id);
