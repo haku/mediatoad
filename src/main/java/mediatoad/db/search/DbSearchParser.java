@@ -28,6 +28,8 @@ import mediatoad.rpc.MediaToadProto.ChooseMethod;
 
 public class DbSearchParser {
 
+	public static DbSearchParser INSTANCE = new DbSearchParser();
+
 	private static final int MAX_SEARCH_TERMS = 10;
 
 	// join against hashes so that only canonical IDs are returned,
@@ -101,11 +103,7 @@ public class DbSearchParser {
 	private static final String _SQL_MEDIAFILES_WHERES_FILEORTAG =
 			" (file LIKE ? ESCAPE ? OR id IN (SELECT file_id FROM tags WHERE tag LIKE ? ESCAPE ? AND deleted=0))";
 
-	private DbSearchParser () {
-		throw new AssertionError();
-	}
-
-	public static DbSearch parseSearch (
+	public DbSearch parseSearch (
 			final String allTerms,
 			final Set<BigInteger> authIds,
 			final Set<String> authTags,
@@ -113,7 +111,7 @@ public class DbSearchParser {
 		return parseSearch(allTerms, authIds, authTags, false, Collections.singletonList(sort));
 	}
 
-	public static DbSearch parseSearch (
+	public DbSearch parseSearch (
 			final String allTerms,
 			final Set<BigInteger> authIds,
 			final Set<String> authTags,
@@ -121,7 +119,7 @@ public class DbSearchParser {
 		return parseSearch(allTerms, authIds, authTags, false, sorts);
 	}
 
-	public static DbSearch parseSearchWithAuthBypass (
+	public DbSearch parseSearchWithAuthBypass (
 			final String allTerms,
 			final SortOrder sort) {
 		return parseSearch(allTerms, null, null, true, Collections.singletonList(sort));
@@ -138,14 +136,14 @@ public class DbSearchParser {
 		return new DbSearch(s.getLeft(), s.getRight(), authTags, collectionId);
 	}
 
-	public static DbSearchWithTags parseSearchWithTags(
+	public DbSearchWithTags parseSearchWithTags(
 			final String allTerms,
 			final Set<BigInteger> authIds,
 			final SortOrder sort) {
 		return parseSearchWithTags(allTerms, authIds, null, FileData.UNDEFINED_COLLECTION, Collections.singletonList(sort));
 	}
 
-	public static DbSearchWithTags parseSearchWithTags(
+	public DbSearchWithTags parseSearchWithTags(
 			final String allTerms,
 			final Set<BigInteger> authIds,
 			final Set<String> authTags,
@@ -215,7 +213,7 @@ public class DbSearchParser {
 		return ImmutablePair.of(sql.toString(), terms);
 	}
 
-	public static DbSearch parseSearchForChoose(final String allTerms, final Set<BigInteger> authIds, final int collectionId, final ChooseMethod method) {
+	public DbSearch parseSearchForChoose(final String allTerms, final Set<BigInteger> authIds, final int collectionId, final ChooseMethod method) {
 		final StringBuilder sql = new StringBuilder();
 		sql.append(_SQL_MEDIAFILES_SELECT_WITH_PLAYBACK_TABLE);
 		sql.append(" AND (excluded IS NULL OR excluded=0)");
@@ -256,7 +254,7 @@ public class DbSearchParser {
 		return new DbSearch(sql.toString(), terms, null, collectionId);
 	}
 
-	public static TagFrequencySearch parseSearchForTags(final String allTerms, final Set<BigInteger> authIds, final int collectionId) {
+	public TagFrequencySearch parseSearchForTags(final String allTerms, final Set<BigInteger> authIds, final int collectionId) {
 		final StringBuilder fileQuery = new StringBuilder(_SQL_MEDIAFILES_SELECT);
 		fileQuery.append(_SQL_AND);
 		SqlFragments.appendWhereAuth(fileQuery, authIds);

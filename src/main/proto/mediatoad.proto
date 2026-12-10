@@ -182,7 +182,9 @@ message ChooseMediaRequest {
   // scope from which media is chosen.  if omitted then scope is all media.
   string query = 1;
 
-  // TODO what to do if method is not supported?
+  // limit choice to items below this node (recursive).
+  optional string node_id = 5;
+
   ChooseMethod method = 2;
 
   // how many unique files to choose, must be at least 1.

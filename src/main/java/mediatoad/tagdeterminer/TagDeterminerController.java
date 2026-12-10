@@ -210,7 +210,7 @@ public class TagDeterminerController {
 		final long dbWriteCount = this.db.getWriteCount();
 		final List<String> ids;
 		try {
-			ids = DbSearchParser.parseSearchWithAuthBypass(query, SortColumn.MODIFIED.desc())
+			ids = DbSearchParser.INSTANCE.parseSearchWithAuthBypass(query, SortColumn.MODIFIED.desc())
 					.execute(this.db, QUERY_LIMIT, 0);
 		}
 		catch (final SQLException e) {

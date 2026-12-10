@@ -45,6 +45,8 @@ public class DbSearchParserTest {
 	@Rule
 	public TemporaryFolder tmp = new TemporaryFolder();
 
+	private DbSearchParser undertest = DbSearchParser.INSTANCE;
+
 	private MediaDb mediaDb;
 	private MockMediaMetadataStore mockMediaMetadataStore;
 
@@ -85,7 +87,7 @@ public class DbSearchParserTest {
 			ids.add(this.mockMediaMetadataStore.addFileWithNameAndTags(String.format("file%07d", i), "thing" + i));
 		}
 
-		final DbSearch parsed = DbSearchParser.parseSearch("t~^thing", null, null, SortColumn.FILE_PATH.asc());
+		final DbSearch parsed = this.undertest.parseSearch("t~^thing", null, null, SortColumn.FILE_PATH.asc());
 
 		final List<String> page0 = parsed.execute(this.mediaDb, 50, 0);
 		assertThat(page0, contains(ids.subList(0, 50).toArray(new String[] {})));
@@ -616,7 +618,7 @@ public class DbSearchParserTest {
 			w.commit();
 		}
 
-		final Map<String, List<Tag>> actual = DbSearchParser.parseSearchWithTags("f~thing", null, SortColumn.FILE_PATH.asc()).execute(this.mediaDb, 10);
+		final Map<String, List<Tag>> actual = this.undertest.parseSearchWithTags("f~thing", null, SortColumn.FILE_PATH.asc()).execute(this.mediaDb, 10);
 		assertEquals(ImmutableMap.of(
 				t0, Arrays.asList(),
 				t1, Arrays.asList(new Tag("bar", time, false), new Tag("foo", time, false)),
@@ -633,7 +635,7 @@ public class DbSearchParserTest {
 			}
 		}
 
-		final Map<String, List<Tag>> actual = DbSearchParser.parseSearchWithTags("t=thing", null, SortColumn.FILE_PATH.asc()).execute(this.mediaDb, 10, 0);
+		final Map<String, List<Tag>> actual = this.undertest.parseSearchWithTags("t=thing", null, SortColumn.FILE_PATH.asc()).execute(this.mediaDb, 10, 0);
 		assertThat(actual.keySet(), hasSize(10));
 	}
 
@@ -652,7 +654,7 @@ public class DbSearchParserTest {
 		long total = 0;
 		for (int i = 0; i < 10; i++) {
 			final long start = System.nanoTime();
-			DbSearchParser.parseSearchWithTags("t=thing", null, SortColumn.FILE_PATH.asc()).execute(this.mediaDb, 500, 0);
+			this.undertest.parseSearchWithTags("t=thing", null, SortColumn.FILE_PATH.asc()).execute(this.mediaDb, 500, 0);
 			total += (System.nanoTime() - start);
 		}
 		System.out.println("d=" + TimeUnit.NANOSECONDS.toMillis(total / 10) + "ms");
@@ -666,11 +668,11 @@ public class DbSearchParserTest {
 		final String id3 = mockMediaTrackWithNameContaining("thing 3");
 
 		assertThat(
-				DbSearchParser.parseSearch("f~thing", null, null, SortColumn.FILE_PATH.asc()).execute(this.mediaDb, 10),
+				this.undertest.parseSearch("f~thing", null, null, SortColumn.FILE_PATH.asc()).execute(this.mediaDb, 10),
 				contains(id1, id2, id3, id4));
 
 		assertThat(
-				DbSearchParser.parseSearch("f~thing", null, null, SortColumn.FILE_PATH.desc()).execute(this.mediaDb, 10),
+				this.undertest.parseSearch("f~thing", null, null, SortColumn.FILE_PATH.desc()).execute(this.mediaDb, 10),
 				contains(id4, id3, id2, id1));
 	}
 
@@ -682,11 +684,11 @@ public class DbSearchParserTest {
 		final String id3 = mockMediaTrackWithNameContaining("thing 3");
 
 		assertThat(
-				DbSearchParser.parseSearchWithTags("f~thing", null, SortColumn.MODIFIED.asc()).execute(this.mediaDb, 10).keySet(),
+				this.undertest.parseSearchWithTags("f~thing", null, SortColumn.MODIFIED.asc()).execute(this.mediaDb, 10).keySet(),
 				contains(id2, id1, id4, id3));
 
 		assertThat(
-				DbSearchParser.parseSearchWithTags("f~thing", null, SortColumn.MODIFIED.desc()).execute(this.mediaDb, 10).keySet(),
+				this.undertest.parseSearchWithTags("f~thing", null, SortColumn.MODIFIED.desc()).execute(this.mediaDb, 10).keySet(),
 				contains(id3, id4, id1, id2));
 	}
 
@@ -699,11 +701,11 @@ public class DbSearchParserTest {
 		final String idNoD = mockMediaFileWithTags("thing");
 
 		assertThat(
-				DbSearchParser.parseSearch("t=thing", null, null, SortColumn.DURATION.asc()).execute(this.mediaDb, 10),
+				this.undertest.parseSearch("t=thing", null, null, SortColumn.DURATION.asc()).execute(this.mediaDb, 10),
 				contains(idNoD, id1, id2, id3, id4));
 
 		assertThat(
-				DbSearchParser.parseSearch("t=thing", null, null, SortColumn.DURATION.desc()).execute(this.mediaDb, 10),
+				this.undertest.parseSearch("t=thing", null, null, SortColumn.DURATION.desc()).execute(this.mediaDb, 10),
 				contains(id4, id3, id2, id1, idNoD));
 	}
 
@@ -716,11 +718,11 @@ public class DbSearchParserTest {
 		final String idNoL = mockMediaFileWithTags("thing");
 
 		assertThat(
-				DbSearchParser.parseSearch("t=thing", null, null, SortColumn.LAST_PLAYED.asc()).execute(this.mediaDb, 10),
+				this.undertest.parseSearch("t=thing", null, null, SortColumn.LAST_PLAYED.asc()).execute(this.mediaDb, 10),
 				contains(idNoL, id1, id2, id3, id4));
 
 		assertThat(
-				DbSearchParser.parseSearch("t=thing", null, null, SortColumn.LAST_PLAYED.desc()).execute(this.mediaDb, 10),
+				this.undertest.parseSearch("t=thing", null, null, SortColumn.LAST_PLAYED.desc()).execute(this.mediaDb, 10),
 				contains(id4, id3, id2, id1, idNoL));
 	}
 
@@ -728,7 +730,7 @@ public class DbSearchParserTest {
 	public void itDoesNotErrorOnAnySortColumn() throws Exception {
 		final String id = mockMediaFileWithTags("thing");
 		for (final SortColumn col : SortColumn.values()) {
-			assertThat(DbSearchParser.parseSearchWithTags("t=thing", null, col.asc()).execute(this.mediaDb, 10).keySet(), contains(id));
+			assertThat(this.undertest.parseSearchWithTags("t=thing", null, col.asc()).execute(this.mediaDb, 10).keySet(), contains(id));
 		}
 	}
 
@@ -762,7 +764,7 @@ public class DbSearchParserTest {
 			w.commit();
 		}
 
-		final List<String> actual = DbSearchParser.parseSearchForChoose("t=thing", null, FileData.UNDEFINED_COLLECTION, ChooseMethod.RANDOM).execute(this.mediaDb, 1, 0);
+		final List<String> actual = this.undertest.parseSearchForChoose("t=thing", null, FileData.UNDEFINED_COLLECTION, ChooseMethod.RANDOM).execute(this.mediaDb, 1, 0);
 		assertThat(actual, hasSize(1));
 		assertThat(expectedIds, hasItem(actual.get(0)));
 	}
@@ -783,7 +785,7 @@ public class DbSearchParserTest {
 			this.mockMediaMetadataStore.addFileWithTags("other");
 		}
 
-		final List<String> actual = DbSearchParser.parseSearchForChoose("t=thing", null, FileData.UNDEFINED_COLLECTION, ChooseMethod.LESS_RECENT).execute(this.mediaDb, 1, 0);
+		final List<String> actual = this.undertest.parseSearchForChoose("t=thing", null, FileData.UNDEFINED_COLLECTION, ChooseMethod.LESS_RECENT).execute(this.mediaDb, 1, 0);
 		assertThat(actual, hasSize(1));
 		assertThat(expectedIds, hasItem(actual.get(0)));
 	}
@@ -804,11 +806,11 @@ public class DbSearchParserTest {
 			this.mockMediaMetadataStore.addFileWithTags("other");
 		}
 
-		final List<String> actual = DbSearchParser.parseSearchForChoose("t=thing", null, FileData.UNDEFINED_COLLECTION, ChooseMethod.LESS_PLAYED).execute(this.mediaDb, 1, 0);
+		final List<String> actual = this.undertest.parseSearchForChoose("t=thing", null, FileData.UNDEFINED_COLLECTION, ChooseMethod.LESS_PLAYED).execute(this.mediaDb, 1, 0);
 		assertThat(actual, hasSize(1));
 		assertThat(expectedIds, hasItem(actual.get(0)));
 
-		final List<String> actual_2 = DbSearchParser.parseSearchForChoose("t=thing", null, FileData.UNDEFINED_COLLECTION, ChooseMethod.LESS_PLAYED_2).execute(this.mediaDb, 1, 0);
+		final List<String> actual_2 = this.undertest.parseSearchForChoose("t=thing", null, FileData.UNDEFINED_COLLECTION, ChooseMethod.LESS_PLAYED_2).execute(this.mediaDb, 1, 0);
 		assertThat(actual_2, hasSize(1));
 		assertThat(expectedIds, hasItem(actual_2.get(0)));
 	}
@@ -819,14 +821,14 @@ public class DbSearchParserTest {
 		mockMediaFileWithTags("foobar", "desu");
 		mockMediaFileWithTags("foobar", "thing");
 
-		final List<TagFrequency> tagRes = DbSearchParser.parseSearchForTags("t=foobar", null, FileData.UNDEFINED_COLLECTION).execute(this.mediaDb, 3, 0);
+		final List<TagFrequency> tagRes = this.undertest.parseSearchForTags("t=foobar", null, FileData.UNDEFINED_COLLECTION).execute(this.mediaDb, 3, 0);
 		assertThat(tagRes, contains(new TagFrequency("foobar", 3), new TagFrequency("desu", 2), new TagFrequency("thing", 2)));
 	}
 
 // Template tests.
 
-	private static void runParser(final String input, final String expectedSql, final String... expectedTerms) {
-		final DbSearch parsed = DbSearchParser.parseSearch(input, null, null, SortColumn.FILE_PATH.asc());
+	private void runParser(final String input, final String expectedSql, final String... expectedTerms) {
+		final DbSearch parsed = this.undertest.parseSearch(input, null, null, SortColumn.FILE_PATH.asc());
 		if (expectedSql != null) assertEquals(expectedSql, parsed.getSql());
 		assertThat(parsed.getTerms(), contains(expectedTerms));
 	}
@@ -840,13 +842,13 @@ public class DbSearchParserTest {
 	}
 
 	private void runQuery(final String input, final Set<BigInteger> authIds, final Set<String> authTags, final String... expectedResults) throws SQLException {
-		final DbSearch parsed = DbSearchParser.parseSearch(input, authIds, authTags, SortColumn.FILE_PATH.asc());
+		final DbSearch parsed = this.undertest.parseSearch(input, authIds, authTags, SortColumn.FILE_PATH.asc());
 		final List<String> results = parsed.execute(this.mediaDb, 10);
 		assertThat(results, containsInAnyOrder(expectedResults));
 	}
 
 	private void runQueryForTags(final String input, final Set<BigInteger> authIds, final Set<String> authTags, final int collectionId, final String... expectedResults) throws SQLException {
-		final DbSearchWithTags parsed = DbSearchParser.parseSearchWithTags(input, authIds, authTags, collectionId, List.of(SortColumn.FILE_PATH.asc()));
+		final DbSearchWithTags parsed = this.undertest.parseSearchWithTags(input, authIds, authTags, collectionId, List.of(SortColumn.FILE_PATH.asc()));
 		final Map<String, List<Tag>> results = parsed.execute(this.mediaDb, 10);
 		assertThat(results.keySet(), containsInAnyOrder(expectedResults));
 	}

@@ -114,7 +114,7 @@ public class WebdavServlet extends HttpServlet {
 		try {
 			final Set<BigInteger> authIds = this.contentTree.getAuthSet().authIdsForUser(user);
 			final Set<String> authTags = user != null ? user.getAuthTags() : null;
-			final DbSearch search = DbSearchParser.parseSearch(query, authIds, authTags, SortColumn.FILE_PATH.asc());
+			final DbSearch search = DbSearchParser.INSTANCE.parseSearch(query, authIds, authTags, SortColumn.FILE_PATH.asc());
 			final List<String> ids = search.execute(this.db, MAX_SEARCH_ITEMS, 0);
 			return this.contentTree.getItemsForIds(ids, user);
 		}

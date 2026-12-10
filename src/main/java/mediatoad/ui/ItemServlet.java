@@ -277,7 +277,7 @@ public class ItemServlet extends HttpServlet {
 			final List<String> ids;
 			try {
 				final Set<String> authTags = user != null ? user.getAuthTags() : null;
-				ids = DbSearchParser.parseSearch(query, authIds, authTags, SearchServlet.RESULT_SORT_ORDER)
+				ids = DbSearchParser.INSTANCE.parseSearch(query, authIds, authTags, SearchServlet.RESULT_SORT_ORDER)
 						.execute(this.mediaDb, PREV_NEXT_SEARCH_DISTANCE * 2, searchOffset);
 			}
 			catch (final SQLException e) {

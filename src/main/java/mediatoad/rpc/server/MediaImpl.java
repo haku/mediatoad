@@ -44,6 +44,7 @@ import mediatoad.db.TagAutocompleter;
 import mediatoad.db.TagFrequency;
 import mediatoad.db.WritableMediaDb;
 import mediatoad.db.search.DbSearchParser;
+import mediatoad.db.search.DbSearchSyntax;
 import mediatoad.db.search.SortColumn;
 import mediatoad.db.search.SortColumn.SortOrder;
 import mediatoad.media.ContentGroup;
@@ -109,16 +110,22 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 	private final MediaDb mediaDb;
 	private final DbCache dbCache;
 	private final TagAutocompleter tagAutocompleter;
+	private final DbSearchParser dbSearchParser;
 
 	private final Cache<String, Boolean> recentlyReportedPlaybacks = CacheBuilder.newBuilder()
 			.expireAfterWrite(Duration.ofMinutes(15)).build();
 
-	@SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "contentTree is supposed to be mutable state.")
 	public MediaImpl(final ContentTree contentTree, final MediaDb mediaDb, final DbCache dbCache, final TagAutocompleter tagAutocompleter) {
+		this(contentTree, mediaDb, dbCache, tagAutocompleter, DbSearchParser.INSTANCE);
+	}
+
+	@SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "contentTree is supposed to be mutable state.")
+	public MediaImpl(final ContentTree contentTree, final MediaDb mediaDb, final DbCache dbCache, final TagAutocompleter tagAutocompleter, final DbSearchParser dbSearchParser) {
 		this.contentTree = contentTree;
 		this.mediaDb = mediaDb;
 		this.dbCache = dbCache;
 		this.tagAutocompleter = tagAutocompleter;
+		this.dbSearchParser = dbSearchParser;
 	}
 
 	@Override
@@ -347,7 +354,7 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 		final Map<String, String> hashes;
 		try {
 			final int collectionId = this.mediaDb.readIdForCollection(collectionName);
-			idsToTags = DbSearchParser.parseSearchWithTags(request.getQuery(), authIds, authTags, collectionId, sorts).execute(this.mediaDb, maxResults, 0);
+			idsToTags = this.dbSearchParser.parseSearchWithTags(request.getQuery(), authIds, authTags, collectionId, sorts).execute(this.mediaDb, maxResults, 0);
 			hashes = this.mediaDb.getFileHashes(idsToTags.keySet());
 			playbacks = this.mediaDb.getPlayback(idsToTags.keySet());
 		}
@@ -380,10 +387,19 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 		final Set<BigInteger> authIds = this.contentTree.getAuthSet().authIdsForUser(user);
 		final String collectionName = request.hasCollectionName() ? request.getCollectionName() : null;
 
+		String query = request.getQuery();
+		if (request.hasNodeId()) {
+			final ContentNode node = getNodeCheckingAuth(user, request.getNodeId(), responseObserver);
+			if (node == null) return;
+			if (node.getFile() != null) {
+				query = String.format("( %s ) AND %s", query, DbSearchSyntax.makePathSearch(node.getFile()));
+			}
+		}
+
 		final List<String> ids;
 		try {
 			final int collectionId = this.mediaDb.readIdForCollection(collectionName);
-			ids = DbSearchParser.parseSearchForChoose(request.getQuery(), authIds, collectionId, request.getMethod()).execute(this.mediaDb, request.getCount(), 0);
+			ids = this.dbSearchParser.parseSearchForChoose(query, authIds, collectionId, request.getMethod()).execute(this.mediaDb, request.getCount(), 0);
 		}
 		catch (final SQLException e) {
 			responseObserver.onError(Status.INVALID_ARGUMENT.withDescription("Failed to run query: " + e).asRuntimeException());

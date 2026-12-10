@@ -1,5 +1,7 @@
 package mediatoad.db.search;
 
+import java.util.Objects;
+
 public enum SortColumn {
 
 	FILE_PATH("files.file COLLATE NOCASE"),
@@ -43,6 +45,26 @@ public enum SortColumn {
 		public String toSql() {
 			if (this.direction == null) throw new IllegalStateException("direciton not set.");
 			return this.column.sqlColumnName + " " + this.direction;
+		}
+
+		@Override
+		public String toString() {
+			return String.format("SortOrder{%s, %s}", this.column, this.direction);
+		}
+
+		@Override
+		public int hashCode() {
+			return Objects.hash(this.column, this.direction);
+		}
+
+		@Override
+		public boolean equals(final Object obj) {
+			if (obj == this) return true;
+			if (obj == null) return false;
+			if (!(obj instanceof SortOrder)) return false;
+			final SortOrder that = (SortOrder) obj;
+			return Objects.equals(this.column, that.column)
+					&& Objects.equals(this.direction, that.direction);
 		}
 	}
 

@@ -129,7 +129,7 @@ public class DbCache {
 		@Override
 		public ValueAndVersion<List<TagFrequency>> load(final CacheKey key) throws Exception {
 			final long ver = DbCache.this.db.getWriteCount();
-			final List<TagFrequency> tags = DbSearchParser.parseSearchForTags(key.query, key.authIds, key.collectionId).execute(DbCache.this.db, TOP_TAG_COUNT, 0);
+			final List<TagFrequency> tags = DbSearchParser.INSTANCE.parseSearchForTags(key.query, key.authIds, key.collectionId).execute(DbCache.this.db, TOP_TAG_COUNT, 0);
 			return new ValueAndVersion<>(tags, ver);
 		}
 	}

@@ -7,9 +7,12 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
@@ -69,12 +72,17 @@ import mediatoad.db.Tag;
 import mediatoad.db.TagAutocompleter;
 import mediatoad.db.TagFrequency;
 import mediatoad.db.WritableMediaDb;
+import mediatoad.db.search.DbSearchParser;
+import mediatoad.db.search.DbSearchParser.DbSearch;
 import mediatoad.media.ContentItem;
 import mediatoad.media.ContentNode;
 import mediatoad.media.ContentTree;
 import mediatoad.media.MediaFormat;
 import mediatoad.media.MockContent;
 import mediatoad.rpc.MediaToadProto.Album;
+import mediatoad.rpc.MediaToadProto.ChooseMediaReply;
+import mediatoad.rpc.MediaToadProto.ChooseMediaRequest;
+import mediatoad.rpc.MediaToadProto.ChooseMethod;
 import mediatoad.rpc.MediaToadProto.ExcludedChange;
 import mediatoad.rpc.MediaToadProto.FileExistance;
 import mediatoad.rpc.MediaToadProto.HasMediaReply;
@@ -118,6 +126,7 @@ public class MediaImplTest {
 	private WritableMediaDb writableMediaDb;
 	private DbCache dbCache;
 	private TagAutocompleter tagAutocompleter;
+	private DbSearchParser dbSearchParser;
 
 	private MediaImpl undertest;
 	private MetricAssert metricAssert;
@@ -135,7 +144,8 @@ public class MediaImplTest {
 		when(this.mediaDb.getWritable()).thenReturn(this.writableMediaDb);
 		this.dbCache = mock(DbCache.class);
 		this.tagAutocompleter = mock(TagAutocompleter.class);
-		this.undertest = new MediaImpl(this.contentTree, this.mediaDb, this.dbCache, this.tagAutocompleter);
+		this.dbSearchParser = mock();
+		this.undertest = new MediaImpl(this.contentTree, this.mediaDb, this.dbCache, this.tagAutocompleter, this.dbSearchParser);
 		this.metricAssert = new MetricAssert();
 
 		this.user = FakeAuth.user();
@@ -351,6 +361,26 @@ public class MediaImplTest {
 			// TODO come up with a way to actually assert what sort was passed to DbSearchParser.
 			verify(respObs).onNext(SearchReply.newBuilder().build());
 		}
+	}
+
+	@Test
+	public void itChoosesMedia() throws Exception {
+		final DbSearch parsed = mock();
+		when(this.dbSearchParser.parseSearchForChoose(anyString(), nullable(Set.class), anyInt(), any())).thenReturn(parsed);
+		when(parsed.execute(eq(this.mediaDb), anyInt(), eq(0))).thenReturn(List.of("itemid"));
+
+		final ContentNode node = mockNode("nodeid");
+		when(node.getFile()).thenReturn(new File("/foo/bar/bat"));
+
+		final StreamObserver<ChooseMediaReply> respObs = mock();
+		final InOrder o = inOrder(this.dbSearchParser, respObs);
+
+		this.undertest.chooseMedia(ChooseMediaRequest.newBuilder().setMethod(ChooseMethod.LESS_PLAYED_2).build(), respObs);
+		o.verify(this.dbSearchParser).parseSearchForChoose("", null, 0, ChooseMethod.LESS_PLAYED_2);
+
+		this.ctxWithUser.run(() -> this.undertest.chooseMedia(ChooseMediaRequest.newBuilder()
+				.setNodeId("nodeid").setQuery("foo").setMethod(ChooseMethod.LESS_PLAYED_2).build(), respObs));
+		o.verify(this.dbSearchParser).parseSearchForChoose("( foo ) AND f~^/foo/bar/bat", Set.of(), 0, ChooseMethod.LESS_PLAYED_2);
 	}
 
 	@Test
