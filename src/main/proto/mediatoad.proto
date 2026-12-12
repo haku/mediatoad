@@ -61,6 +61,7 @@ message Range {
 }
 
 service Media {
+  rpc IsReady (IsReadyRequest) returns (IsReadyReply) {}
   rpc About (AboutRequest) returns (AboutReply) {}
   rpc HasMedia (HasMediaRequest) returns (HasMediaReply) {}
   rpc ReadMedia (ReadMediaRequest) returns (stream ReadMediaReply) {}
@@ -73,6 +74,11 @@ service Media {
   rpc UpdateExcluded (UpdateExcludedRequest) returns (UpdateExcludedReply) {}
   rpc TopTags (TopTagsRequest) returns (TopTagsReply) {}
   rpc SearchTags (SearchTagsRequest) returns (SearchTagsReply) {}
+}
+
+message IsReadyRequest {}
+message IsReadyReply {
+  bool startup_complete = 1;
 }
 
 message AboutRequest {}

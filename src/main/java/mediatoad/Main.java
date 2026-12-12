@@ -43,6 +43,7 @@ import mediatoad.media.MediaId;
 import mediatoad.media.MediaIndex;
 import mediatoad.media.MediaIndex.HierarchyMode;
 import mediatoad.media.MediaInfo;
+import mediatoad.media.StartupTracker;
 import mediatoad.media.ThumbnailGenerator;
 import mediatoad.rpc.client.RpcClient;
 import mediatoad.tagdeterminer.TagDeterminerController;
@@ -125,6 +126,7 @@ public final class Main {
 				? new ThumbnailGenerator(thumbsDir)
 				: null;
 
+		final StartupTracker startupTracker = new StartupTracker();
 		final File dbFile = args.getDb();
 		final MediaDb mediaDb;
 		final DbCache dbCache;
@@ -160,6 +162,7 @@ public final class Main {
 				}
 				tagAutocompleter.start();
 				tagDeterminerController.start();
+				startupTracker.markStartupComplete();
 			}
 		};
 
@@ -183,7 +186,7 @@ public final class Main {
 
 		final UpnpService upnpService = new DlnaService(bindAddresses).start();
 		final Server httpServer = new HttpServer(
-				contentTree, mediaDb, dbCache, tagAutocompleter, upnpService, users, rpcClient, thumbnailGenerator, args, bindAddresses, hostName)
+				contentTree, mediaDb, dbCache, tagAutocompleter, startupTracker, upnpService, users, rpcClient, thumbnailGenerator, args, bindAddresses, hostName)
 						.start();
 
 		final ExternalUrls externalUrls = new ExternalUrls(selfAddress, ((ServerConnector) httpServer.getConnectors()[0]).getPort());

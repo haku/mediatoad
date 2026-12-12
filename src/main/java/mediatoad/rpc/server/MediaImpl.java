@@ -51,6 +51,7 @@ import mediatoad.media.ContentGroup;
 import mediatoad.media.ContentItem;
 import mediatoad.media.ContentNode;
 import mediatoad.media.ContentTree;
+import mediatoad.media.StartupTracker;
 import mediatoad.rpc.MediaGrpc;
 import mediatoad.rpc.MediaToadProto.AboutReply;
 import mediatoad.rpc.MediaToadProto.AboutRequest;
@@ -62,6 +63,8 @@ import mediatoad.rpc.MediaToadProto.ExcludedChange;
 import mediatoad.rpc.MediaToadProto.FileExistance;
 import mediatoad.rpc.MediaToadProto.HasMediaReply;
 import mediatoad.rpc.MediaToadProto.HasMediaRequest;
+import mediatoad.rpc.MediaToadProto.IsReadyReply;
+import mediatoad.rpc.MediaToadProto.IsReadyRequest;
 import mediatoad.rpc.MediaToadProto.ListAlbumsReply;
 import mediatoad.rpc.MediaToadProto.ListAlbumsRequest;
 import mediatoad.rpc.MediaToadProto.ListNodeReply;
@@ -110,22 +113,43 @@ public class MediaImpl extends MediaGrpc.MediaImplBase {
 	private final MediaDb mediaDb;
 	private final DbCache dbCache;
 	private final TagAutocompleter tagAutocompleter;
+	private final StartupTracker startupTracker;
 	private final DbSearchParser dbSearchParser;
 
 	private final Cache<String, Boolean> recentlyReportedPlaybacks = CacheBuilder.newBuilder()
 			.expireAfterWrite(Duration.ofMinutes(15)).build();
 
-	public MediaImpl(final ContentTree contentTree, final MediaDb mediaDb, final DbCache dbCache, final TagAutocompleter tagAutocompleter) {
-		this(contentTree, mediaDb, dbCache, tagAutocompleter, DbSearchParser.INSTANCE);
+	public MediaImpl(
+			final ContentTree contentTree,
+			final MediaDb mediaDb,
+			final DbCache dbCache,
+			final TagAutocompleter tagAutocompleter,
+			final StartupTracker startupTracker) {
+		this(contentTree, mediaDb, dbCache, tagAutocompleter, startupTracker, DbSearchParser.INSTANCE);
 	}
 
 	@SuppressFBWarnings(value = "EI_EXPOSE_REP2", justification = "contentTree is supposed to be mutable state.")
-	public MediaImpl(final ContentTree contentTree, final MediaDb mediaDb, final DbCache dbCache, final TagAutocompleter tagAutocompleter, final DbSearchParser dbSearchParser) {
+	public MediaImpl(
+			final ContentTree contentTree,
+			final MediaDb mediaDb,
+			final DbCache dbCache,
+			final TagAutocompleter tagAutocompleter,
+			final StartupTracker startupTracker,
+			final DbSearchParser dbSearchParser) {
 		this.contentTree = contentTree;
 		this.mediaDb = mediaDb;
 		this.dbCache = dbCache;
 		this.tagAutocompleter = tagAutocompleter;
+		this.startupTracker = startupTracker;
 		this.dbSearchParser = dbSearchParser;
+	}
+
+	@Override
+	public void isReady(final IsReadyRequest request, final StreamObserver<IsReadyReply> responseObserver) {
+		responseObserver.onNext(IsReadyReply.newBuilder()
+				.setStartupComplete(this.startupTracker.isReady())
+				.build());
+		responseObserver.onCompleted();
 	}
 
 	@Override

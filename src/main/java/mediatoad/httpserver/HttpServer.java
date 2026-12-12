@@ -45,6 +45,7 @@ import mediatoad.media.ContentServingHistory;
 import mediatoad.media.ContentServlet;
 import mediatoad.media.ContentTree;
 import mediatoad.media.MediaFormat;
+import mediatoad.media.StartupTracker;
 import mediatoad.media.ThumbnailGenerator;
 import mediatoad.rpc.client.RemoteContentServlet;
 import mediatoad.rpc.client.RpcClient;
@@ -76,6 +77,7 @@ public class HttpServer {
 	private final MediaDb mediaDb;
 	private final DbCache dbCache;
 	private final TagAutocompleter tagAutocompleter;
+	private final StartupTracker startupTracker;
 	private final UpnpService upnpService;
 	private final Users users;
 	private final RpcClient rpcClient;
@@ -90,6 +92,7 @@ public class HttpServer {
 			final MediaDb mediaDb,
 			final DbCache dbCache,
 			final TagAutocompleter tagAutocompleter,
+			final StartupTracker startupTracker,
 			final UpnpService upnpService,
 			final Users users,
 			final RpcClient rpcClient,
@@ -101,6 +104,7 @@ public class HttpServer {
 		this.mediaDb = mediaDb;
 		this.dbCache = dbCache;
 		this.tagAutocompleter = tagAutocompleter;
+		this.startupTracker = startupTracker;
 		this.upnpService = upnpService;
 		this.users = users;
 		this.rpcClient = rpcClient;
@@ -256,7 +260,7 @@ public class HttpServer {
 		}
 
 		final JwtInterceptor jwtInterceptor = new JwtInterceptor(rpcJwtLoader, this.users);
-		final MediaImpl mediaImpl = new MediaImpl(this.contentTree, this.mediaDb, this.dbCache, this.tagAutocompleter);
+		final MediaImpl mediaImpl = new MediaImpl(this.contentTree, this.mediaDb, this.dbCache, this.tagAutocompleter, this.startupTracker);
 		handler.addServlet(new ServletHolder(new RpcServlet(jwtInterceptor, mediaImpl)), "/*");
 		return handler;
 	}

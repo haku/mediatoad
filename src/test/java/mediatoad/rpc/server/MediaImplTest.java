@@ -79,6 +79,7 @@ import mediatoad.media.ContentNode;
 import mediatoad.media.ContentTree;
 import mediatoad.media.MediaFormat;
 import mediatoad.media.MockContent;
+import mediatoad.media.StartupTracker;
 import mediatoad.rpc.MediaToadProto.Album;
 import mediatoad.rpc.MediaToadProto.ChooseMediaReply;
 import mediatoad.rpc.MediaToadProto.ChooseMediaRequest;
@@ -126,6 +127,7 @@ public class MediaImplTest {
 	private WritableMediaDb writableMediaDb;
 	private DbCache dbCache;
 	private TagAutocompleter tagAutocompleter;
+	private StartupTracker startupTracker;
 	private DbSearchParser dbSearchParser;
 
 	private MediaImpl undertest;
@@ -144,8 +146,9 @@ public class MediaImplTest {
 		when(this.mediaDb.getWritable()).thenReturn(this.writableMediaDb);
 		this.dbCache = mock(DbCache.class);
 		this.tagAutocompleter = mock(TagAutocompleter.class);
+		this.startupTracker = mock();
 		this.dbSearchParser = mock();
-		this.undertest = new MediaImpl(this.contentTree, this.mediaDb, this.dbCache, this.tagAutocompleter, this.dbSearchParser);
+		this.undertest = new MediaImpl(this.contentTree, this.mediaDb, this.dbCache, this.tagAutocompleter, this.startupTracker, this.dbSearchParser);
 		this.metricAssert = new MetricAssert();
 
 		this.user = FakeAuth.user();
@@ -165,7 +168,7 @@ public class MediaImplTest {
 	private MockMediaMetadataStore setupFakeDb() throws SQLException {
 		final MockMediaMetadataStore mockMediaMetadataStore = MockMediaMetadataStore.withMockExSvc(this.tmp);
 		this.mediaDb = mockMediaMetadataStore.getMediaDb();
-		this.undertest = new MediaImpl(this.contentTree, this.mediaDb, this.dbCache, this.tagAutocompleter);
+		this.undertest = new MediaImpl(this.contentTree, this.mediaDb, this.dbCache, this.tagAutocompleter, this.startupTracker);
 		return mockMediaMetadataStore;
 	}
 
