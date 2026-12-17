@@ -64,7 +64,7 @@ public class ContentTreeTest {
 		final ContentNode c = this.mockContent.addMockDir("cc", b);
 		final ContentNode d = this.mockContent.addMockDir("dd", c);
 
-		this.undertest.removeFile(d.getFile());
+		this.undertest.removeFile(d.getFile(), true);
 		assertThat(this.undertest.getNodes(), not(hasItem(d)));
 		assertThat(this.undertest.getNodes(), not(hasItem(c)));
 		assertThat(this.undertest.getNodes(), not(hasItem(b)));
@@ -80,7 +80,7 @@ public class ContentTreeTest {
 		final ContentNode bb = this.mockContent.addMockDir("bb", aa);
 		final ContentItem b = this.mockContent.addMockItem("b", bb);
 
-		this.undertest.removeFile(aa.getFile());
+		this.undertest.removeFile(aa.getFile(), true);
 		assertThat(this.undertest.getNodes(), not(hasItem(aa)));
 		assertThat(this.undertest.getNodes(), not(hasItem(bb)));
 		assertThat(this.undertest.getItems(), not(hasItem(b)));
@@ -224,7 +224,7 @@ public class ContentTreeTest {
 		assertThat(this.undertest.getRecent().getCopyOfItems(), hasSize(1));
 
 		final File file = items.get(0).getFile();
-		assertEquals(1, this.undertest.removeFile(file));
+		assertEquals(1, this.undertest.removeFile(file, true));
 
 		assertThat(this.undertest.getRecent().getCopyOfItems(), hasSize(0));
 	}
@@ -238,10 +238,10 @@ public class ContentTreeTest {
 
 		assertEquals(Set.of(topLevelCol1, nestedCol1), this.undertest.getCollectionRoots("col1"));
 
-		this.undertest.removeFile(subDir.getFile());
+		this.undertest.removeFile(subDir.getFile(), true);
 		assertEquals(Set.of(topLevelCol1), this.undertest.getCollectionRoots("col1"));
 
-		this.undertest.removeFile(topLevelCol1.getFile());
+		this.undertest.removeFile(topLevelCol1.getFile(), true);
 		assertEquals(Set.of(), this.undertest.getCollectionRoots("col1"));
 	}
 

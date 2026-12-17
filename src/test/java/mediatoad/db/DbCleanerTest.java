@@ -53,7 +53,7 @@ public class DbCleanerTest {
 		assertFalse(getFileData(f3).isMissing());
 
 		assertTrue(i2.getFile().delete());
-		assertEquals(1, this.contentTree.removeFile(i2.getFile()));  // Simulate MediaIndex.fileGone().
+		assertEquals(1, this.contentTree.removeFile(i2.getFile(), true));  // Simulate MediaIndex.fileGone().
 
 		this.undertest.cleanDb();
 

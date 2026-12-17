@@ -269,12 +269,16 @@ public class ContentNode extends AbstractContent {
 	}
 
 	public boolean hasItemWithId(final String idToFind) {
+		return getItemWithId(idToFind) != null;
+	}
+
+	public ContentItem getItemWithId(final String idToFind) {
 		synchronized (this.items) {
 			for (final ContentItem i : this.items) {
-				if (idToFind.equals(i.getId())) return true;
+				if (idToFind.equals(i.getId())) return i;
 			}
 		}
-		return false;
+		return null;
 	}
 
 	public void reload() {

@@ -206,7 +206,7 @@ public class ContentTree {
 	/**
 	 * Returns number of items removed.
 	 */
-	public int removeFile (final File file) {
+	public int removeFile (final File file, final boolean cleanParents) {
 		if (file == null) throw new IllegalArgumentException("file can not be null.");
 		int removeCount = 0;
 
@@ -229,7 +229,7 @@ public class ContentTree {
 			final Entry<String, ContentItem> e = itemIttr.next();
 			if (file.equals(e.getValue().getFile())) {
 				itemIttr.remove();
-				removeItemFromParent(e.getValue());
+				removeItemFromParent(e.getValue(), cleanParents);
 				if (this.recentNode != null) this.recentNode.removeFromRecent(e.getValue());
 				removeCount += 1;
 			}
@@ -272,7 +272,7 @@ public class ContentTree {
 		return node.getNodeAndItemCount() < 1 && !ContentGroup.incluesId(node.getId());
 	}
 
-	private void removeItemFromParent(final ContentItem item) {
+	private void removeItemFromParent(final ContentItem item, final boolean cleanParents) {
 		if (item.getParentId() == null) return;
 
 		final ContentNode parentNode = this.contentNodes.get(item.getParentId());
@@ -283,7 +283,7 @@ public class ContentTree {
 		if (!parentNode.removeItem(item)) {
 			LOG.error("Item '{}' not in its parent: '{}'.", item.getId(), item.getParentId());
 		}
-		if (isContainerEmptyAndRemoveable(parentNode)) {
+		if (cleanParents && isContainerEmptyAndRemoveable(parentNode)) {
 			removeNodeFromParent(parentNode);
 			this.contentNodes.remove(parentNode.getId());
 			onNodeRemoved(parentNode);

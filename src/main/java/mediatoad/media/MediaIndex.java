@@ -123,7 +123,7 @@ public class MediaIndex implements FileListener {
 				// If ID has changed, remove and re-add.
 				final ContentItem itemInTree = MediaIndex.this.contentTree.getItem(itemId);
 				if (itemInTree == null) {
-					MediaIndex.this.contentTree.removeFile(file);
+					MediaIndex.this.contentTree.removeFile(file, true);
 					addFile(rootDir, file, new Runnable() {
 						@Override
 						public void run() {
@@ -148,6 +148,10 @@ public class MediaIndex implements FileListener {
 
 	@Override
 	public void fileGone(final File file, final boolean isDir) throws IOException {
+		fileGone(file, isDir, true);
+	}
+
+	public void fileGone(final File file, final boolean isDir, final boolean cleanParents) throws IOException {
 		final MediaFormat format = MediaFormat.identify(file);
 		if (format != null) {
 			switch (format.getContentGroup()) {
@@ -158,7 +162,7 @@ public class MediaIndex implements FileListener {
 			}
 		}
 
-		if (this.contentTree.removeFile(file) > 0) {
+		if (this.contentTree.removeFile(file, cleanParents) > 0) {
 			LOG.info("unshared: {}", file.getAbsolutePath());
 		}
 		this.mediaId.fileGoneAsync(file);
@@ -342,7 +346,9 @@ public class MediaIndex implements FileListener {
 
 	private boolean makeItemInContainer(final MediaFormat format, final ContentNode parent, final File file,
 			final String title, final String id) throws IOException {
-		if (parent.hasItemWithId(id)) return false;  // Optimistic lock.
+		// did the delete event get missed or new file event arrived first?
+		final ContentItem prev = parent.getItemWithId(id);
+		if (prev != null && prev.getFile() != null && !prev.getFile().exists()) fileGone(prev.getFile(), false, false);
 
 		final ContentItem item = new ContentItem(id, parent.getId(), title, file, format);
 		if (parent.addItemIfAbsent(item)) {
@@ -361,6 +367,7 @@ public class MediaIndex implements FileListener {
 
 			return true;
 		}
+		// TODO else is any update to existing item needed?
 		return false;
 	}
 

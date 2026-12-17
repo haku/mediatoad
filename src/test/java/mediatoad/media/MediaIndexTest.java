@@ -133,6 +133,32 @@ public class MediaIndexTest {
 	}
 
 	@Test
+	public void itHandlesRenamedFile() throws Exception {
+		final File topdir = new File(this.tmp.getRoot(), "topdir");
+		final File file1 = mockFile("file 1.mkv", topdir);
+
+		this.contentTree = new ContentTree(); // Reset it.
+		this.undertest = new MediaIndex(this.contentTree, HierarchyMode.PRESERVE,
+				new MediaId(this.mediaMetadataStore), new MediaInfo(), this.authoriser, this.authTagsUpdater, true);
+
+		this.undertest.fileFound(topdir, file1, null, null);
+		waitForEmptyQueue();
+
+		final List<ContentNode> rootDirs1 = this.contentTree.getNode(ContentGroup.ROOT.getId()).getCopyOfNodes();
+		final ContentNode rootCont1 = rootDirs1.get(rootDirs1.size() - 1);
+		assertNodeWithItems(topdir, List.of(file1), rootCont1);
+
+		final File newFile = new File(file1.getParentFile(), "renamed.mkv");
+		file1.renameTo(newFile);
+		this.undertest.fileFound(topdir, newFile, null, null);
+		waitForEmptyQueue();
+
+		final List<ContentNode> rootDirs2 = this.contentTree.getNode(ContentGroup.ROOT.getId()).getCopyOfNodes();
+		final ContentNode rootCont2 = rootDirs2.get(rootDirs2.size() - 1);
+		assertNodeWithItems(topdir, List.of(newFile), rootCont2);
+	}
+
+	@Test
 	public void itDoesNotErrorOnModifiedSubtitles() throws Exception {
 		// This is just to check for exceptions from fileModififed() handling a ContentGroup.SUBTITLES.
 		final File file = mockFile("foo.srt");
