@@ -1,5 +1,6 @@
 package mediatoad.util;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
@@ -15,6 +16,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
@@ -38,6 +40,8 @@ import mediatoad.media.MediaFormat;
 import mediatoad.util.Watcher.EventResult;
 import mediatoad.util.Watcher.EventType;
 import mediatoad.util.Watcher.FileListener;
+import mediatoad.util.Watcher.WaitingFile;
+import mediatoad.util.Watcher.WaitingQueue;
 
 public class WatcherTest {
 
@@ -95,7 +99,12 @@ public class WatcherTest {
 		this.undertestRunFuture = this.schEx.submit(new Callable<Void>() {
 			@Override
 			public Void call() throws Exception {
-				WatcherTest.this.undertest.run();
+				try {
+					WatcherTest.this.undertest.run();
+				}
+				catch (final Throwable e) {
+					e.printStackTrace();
+				}
 				return null;
 			}
 		});
@@ -117,8 +126,33 @@ public class WatcherTest {
 			if (System.nanoTime() - startTime > TimeUnit.SECONDS.toNanos(timeoutSeconds)) {
 				fail("Timeout waiting for watch event count.");
 			}
-			Thread.sleep(10);
+			Thread.sleep(100);
 		}
+	}
+
+	@Test
+	public void itSortsRightWayUp() throws Exception {
+		final WaitingFile a = new WaitingFile(this.tmp.newFile().toPath(), this.tmpRoot, null, this.time);
+		this.time.advance(1, TimeUnit.MINUTES);
+		final WaitingFile b = new WaitingFile(this.tmp.newFile().toPath(), this.tmpRoot, null, this.time);
+		this.time.advance(1, TimeUnit.MINUTES);
+		final WaitingFile c = new WaitingFile(this.tmp.newFile().toPath(), this.tmpRoot, null, this.time);
+
+		final List<WaitingFile> list = new ArrayList<>();
+		list.add(c);
+		list.add(a);
+		list.add(b);
+		Collections.sort(list);
+		assertEquals(List.of(a, b, c), list);
+
+		final WaitingQueue<WaitingFile> q = new WaitingQueue<>();
+		q.add(c);
+		q.add(a);
+		q.add(b);
+		this.time.advance(1, TimeUnit.DAYS);
+		assertEquals(a, q.poll());
+		assertEquals(b, q.poll());
+		assertEquals(c, q.poll());
 	}
 
 	@Test

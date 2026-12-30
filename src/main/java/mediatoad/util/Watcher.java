@@ -15,16 +15,20 @@ import java.nio.file.WatchService;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Queue;
+import java.util.NavigableSet;
+import java.util.NoSuchElementException;
+import java.util.Objects;
+import java.util.concurrent.ConcurrentSkipListSet;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.DelayQueue;
 import java.util.concurrent.Delayed;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import com.google.common.annotations.VisibleForTesting;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.prometheus.metrics.core.datapoints.CounterDataPoint;
@@ -98,7 +102,7 @@ public class Watcher {
 	private final WatchService watchService;
 	private final Map<WatchKey, Path> watchKeys = new HashMap<>();
 	private final Map<WatchKey, File> watchKeyRoots = new HashMap<>();
-	private final Queue<WaitingFile> waitingFiles = new DelayQueue<>();
+	private final WaitingQueue<WaitingFile> waitingFiles = new WaitingQueue<>();
 
 	private volatile boolean running = true;
 
@@ -388,8 +392,40 @@ public class Watcher {
 
 	}
 
-	@SuppressFBWarnings(value = "EQ_COMPARETO_USE_OBJECT_EQUALS", justification = "represents unique events.")
-	private static class WaitingFile implements Delayed {
+	@VisibleForTesting
+	protected static class WaitingQueue<T extends Delayed> {
+
+		private final NavigableSet<T> queue = new ConcurrentSkipListSet<>();
+
+		public T poll() {
+			if (this.queue.size() < 1) return null;
+
+			final T first;
+			try {
+				first = this.queue.getFirst();
+			}
+			catch (final NoSuchElementException e) {
+				return null;
+			}
+
+			if (first.getDelay(TimeUnit.NANOSECONDS) > 0L) return null;
+			this.queue.remove(first);
+			return first;
+		}
+
+		public void add(final T e) {
+			this.queue.remove(e);
+			this.queue.add(e);
+		}
+
+		public int size() {
+			return this.queue.size();
+		}
+
+	}
+
+	@VisibleForTesting
+	protected static class WaitingFile implements Delayed {
 
 		private final Path path;
 		private final File file;
@@ -463,6 +499,20 @@ public class Watcher {
 		@Override
 		public long getDelay (final TimeUnit unit) {
 			return unit.convert(this.readyAtTime - this.time.now(), TimeUnit.NANOSECONDS);
+		}
+
+		@Override
+		public int hashCode() {
+			return this.path.hashCode();
+		}
+
+		@Override
+		public boolean equals(final Object obj) {
+			if (obj == this) return true;
+			if (obj == null) return false;
+			if (!(obj instanceof WaitingFile)) return false;
+			final WaitingFile that = (WaitingFile) obj;
+			return Objects.equals(this.path, that.path);
 		}
 
 	}
