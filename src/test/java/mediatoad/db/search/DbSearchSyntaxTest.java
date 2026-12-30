@@ -16,20 +16,20 @@ public class DbSearchSyntaxTest {
 		assertEquals("t=\"a b\"", DbSearchSyntax.makeSingleTagSearch("a b"));
 		assertEquals("t=\"a\tb\"", DbSearchSyntax.makeSingleTagSearch("a\tb"));
 		assertEquals("t=\"a　b\"", DbSearchSyntax.makeSingleTagSearch("a　b"));
-		assertEquals("t='a \"b c\"'", DbSearchSyntax.makeSingleTagSearch("a \"b c\""));
-		assertEquals("t='a \"b c\" \\'d e\\''", DbSearchSyntax.makeSingleTagSearch("a \"b c\" 'd e'"));
+		assertEquals("t=\"a \\\"b c\\\"\"", DbSearchSyntax.makeSingleTagSearch("a \"b c\""));
+		assertEquals("t=\"a \\\"b c\\\" 'd e'\"", DbSearchSyntax.makeSingleTagSearch("a \"b c\" 'd e'"));
 		assertEquals("t=\"foo(b\"", DbSearchSyntax.makeSingleTagSearch("foo(b"));
 		assertEquals("t=\"bar)b\"", DbSearchSyntax.makeSingleTagSearch("bar)b"));
 		assertEquals("t=\"'a'\"", DbSearchSyntax.makeSingleTagSearch("'a'"));
-		assertEquals("t='\"a\"'", DbSearchSyntax.makeSingleTagSearch("\"a\""));
-		assertEquals("t='\\'\"\\'\"\\'\"\\'\"\\''", DbSearchSyntax.makeSingleTagSearch("'\"'\"'\"'\"'"));
+		assertEquals("t=\"\\\"a\\\"\"", DbSearchSyntax.makeSingleTagSearch("\"a\""));
+		assertEquals("t=\"'\\\"'\\\"'\\\"'\\\"'\"", DbSearchSyntax.makeSingleTagSearch("'\"'\"'\"'\"'"));
 	}
 
 	@Test
 	public void itEscapesFilePaths() throws Exception {
 		assertEquals("f~^/foo/bar/bat", DbSearchSyntax.makePathSearch(new File("/foo/bar/bat")));
 		assertEquals("f~^\"/foo/b a r/bat\"", DbSearchSyntax.makePathSearch(new File("/foo/b a r/bat")));
-		assertEquals("f~^'/foo/b \"a\" r/bat'", DbSearchSyntax.makePathSearch(new File("/foo/b \"a\" r/bat")));
+		assertEquals("f~^\"/foo/b \\\"a\\\" r/bat\"", DbSearchSyntax.makePathSearch(new File("/foo/b \"a\" r/bat")));
 		assertEquals("f~^\"/foo/b 'a' r/bat\"", DbSearchSyntax.makePathSearch(new File("/foo/b 'a' r/bat")));
 		assertEquals("f~^\"/foo/b (a r/bat\"", DbSearchSyntax.makePathSearch(new File("/foo/b (a r/bat")));
 		assertEquals("f~^\"/foo/b (a) r/bat\"", DbSearchSyntax.makePathSearch(new File("/foo/b (a) r/bat")));

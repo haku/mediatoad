@@ -380,13 +380,7 @@ public class DbSearchParserTest {
 
 	@Test
 	public void itSearchesForPartialMatchFileNameQuoted () throws Exception {
-		final String term = "some awesome? band desu";
-
-		final String term1 = term.replace('?', '"');
-		final String expected1 = mockMediaTrackWithNameContaining(term1);
-		runQuery("'" + term1 + "'", expected1);
-
-		final String term2 = term.replace('?', '\'');
+		final String term2 = "some awesome' band desu";
 		final String expected2 = mockMediaTrackWithNameContaining(term2);
 		runQuery("\"" + term2 + "\"", expected2);
 	}
@@ -396,22 +390,9 @@ public class DbSearchParserTest {
 		final String term = "some awesome? band desu";
 		mockMediaFileWithTags("watcha " + term + " noise");
 
-		final String term1 = term.replace('?', '"');
-		final String expected1 = mockMediaTrackWithNameContaining(term1);
-		runQuery("f~'" + term1 + "'", expected1);
-
 		final String term2 = term.replace('?', '\'');
 		final String expected2 = mockMediaTrackWithNameContaining(term2);
 		runQuery("f~\"" + term2 + "\"", expected2);
-	}
-
-	@Test
-	public void itSearchesPathWithEscapedSingleQuotes () throws Exception {
-		final String path = "some \"awesome' band\" desu";
-		final String search = "f~'some \"awesome\\' band\" desu'";
-
-		final String expected = mockMediaTrackWithNameContaining(path);
-		runQuery(search, expected);
 	}
 
 	@Test
@@ -420,24 +401,6 @@ public class DbSearchParserTest {
 		final String search = "f~\"some 'awesome\\\" band' desu\"";
 
 		final String expected = mockMediaTrackWithNameContaining(path);
-		runQuery(search, expected);
-	}
-
-	@Test
-	public void itSearchesTagWithEscapedSingleQuote () throws Exception {
-		final String tag = "some media' tag ";
-		final String search = "t=some' media\\' tag '";
-
-		final String expected = mockMediaFileWithTags(tag);
-		runQuery(search, expected);
-	}
-
-	@Test
-	public void itSearchesTagWithEscapedSingleQuote2 () throws Exception {
-		final String tag = "some \\\"media' tag ";
-		final String search = "t=some' \\\"media\\' tag '";
-
-		final String expected = mockMediaFileWithTags(tag);
 		runQuery(search, expected);
 	}
 

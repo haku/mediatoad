@@ -23,14 +23,9 @@ public class DbSearchSyntax {
 		final String quote;
 		if (StringUtils.containsAny(t, '"', '\'', ' ', '(', ')', '\t', '　')) {
 			if (t.indexOf('"') >= 0) {
-				if (t.indexOf('\'') >= 0) {
-					t = t.replace("'", "\\'");
-				}
-				quote = "'";
+				t = t.replace("\"", "\\\"");
 			}
-			else {
-				quote = "\"";
-			}
+			quote = "\"";
 		}
 		else {
 			quote = "";

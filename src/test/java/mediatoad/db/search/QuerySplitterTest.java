@@ -20,6 +20,12 @@ public class QuerySplitterTest {
 	}
 
 	@Test
+	public void itSplitsWithSingleQuote() throws Exception {
+		testSplit("it's kind of thing", "it's", "kind", "of", "thing");
+		testSplit("it's kind of it's thing", "it's", "kind", "of", "it's", "thing");
+	}
+
+	@Test
 	public void itSplits0() throws Exception {
 		testSplit("f~some_awesome_band_desu", "f~some_awesome_band_desu");
 	}
@@ -120,11 +126,6 @@ public class QuerySplitterTest {
 	}
 
 	@Test
-	public void itSplits20() throws Exception {
-		testSplit("f~'some \"awesome\\' band\" desu'", "f~'some \"awesome\\' band\" desu'");
-	}
-
-	@Test
 	public void itSplits21() throws Exception {
 		testSplit("t~some_awesome_band_desu$", "t~some_awesome_band_desu$");
 	}
@@ -151,7 +152,7 @@ public class QuerySplitterTest {
 
 	@Test
 	public void itSplits26() throws Exception {
-		testSplit("t=some\" \\'media\\\" tag \"", "t=some\" \\'media\\\" tag \"");
+		testSplit("t=some\" 'media\\\" tag \"", "t=some\" 'media\\\" tag \"");
 	}
 
 	@Test
@@ -167,11 +168,6 @@ public class QuerySplitterTest {
 	@Test
 	public void itSplits29() throws Exception {
 		testSplit("(some_media_file_2807824414355", "(", "some_media_file_2807824414355");
-	}
-
-	@Test
-	public void itSplits30() throws Exception {
-		testSplit("t=some' \\\"media\\' tag '", "t=some' \\\"media\\' tag '");
 	}
 
 	@Test
@@ -195,11 +191,6 @@ public class QuerySplitterTest {
 	}
 
 	@Test
-	public void itSplits35() throws Exception {
-		testSplit("f~'some awesome\" band desu'", "f~'some awesome\" band desu'");
-	}
-
-	@Test
 	public void itSplits36() throws Exception {
 		testSplit("f~\"some awesome' band desu\"", "f~\"some awesome' band desu\"");
 	}
@@ -217,16 +208,6 @@ public class QuerySplitterTest {
 	@Test
 	public void itSplits39() throws Exception {
 		testSplit("foobar　desu", "foobar", "desu");
-	}
-
-	@Test
-	public void itSplits40() throws Exception {
-		testSplit("t=some' media\\' tag '", "t=some' media\\' tag '");
-	}
-
-	@Test
-	public void itSplits41() throws Exception {
-		testSplit("'some awesome\" band desu'", "'some awesome\" band desu'");
 	}
 
 	@Test

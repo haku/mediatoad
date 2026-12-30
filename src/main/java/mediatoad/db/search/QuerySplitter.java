@@ -46,7 +46,6 @@ public class QuerySplitter {
 				}
 				break;
 			case '"':
-			case '\'':
 				appendC = true;
 				if (quote == c) {
 					quote = 0;
