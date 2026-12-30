@@ -236,7 +236,7 @@ public class WatcherTest {
 		waitForWatcher(10);
 		verify(this.listener, timeout(10000)).fileGone(d2, true);
 
-		File f1NewName = new File(d2NewName, f1.getName());
+		final File f1NewName = new File(d2NewName, f1.getName());
 		verify(this.listener).fileFound(this.tmpRoot, f1NewName, EventType.SCAN, null);
 
 		// Note: no delete event for f1 :(

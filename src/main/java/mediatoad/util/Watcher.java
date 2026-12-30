@@ -295,7 +295,7 @@ public class Watcher {
 		}
 	}
 
-	private void readReadyPath(final Kind<Path> kind, final Path path, boolean isDir, final File rootDir) throws IOException {
+	private void readReadyPath(final Kind<Path> kind, final Path path, final boolean isDir, final File rootDir) throws IOException {
 		if (Files.isDirectory(path) && kind == StandardWatchEventKinds.ENTRY_CREATE) {
 			registerRecursive(rootDir, path.toFile());
 		}
@@ -317,7 +317,7 @@ public class Watcher {
 		}
 	}
 
-	private void callListener (final Kind<Path> kind, final File file, boolean isDir, final File rootDir, final EventType eventType) {
+	private void callListener (final Kind<Path> kind, final File file, final boolean isDir, final File rootDir, final EventType eventType) {
 		LOG.debug("Calling listener: {} {}", file.getAbsolutePath(), kind);
 		try {
 			if (kind == StandardWatchEventKinds.ENTRY_CREATE) {
@@ -337,7 +337,7 @@ public class Watcher {
 		}
 	}
 
-	private static void incFoundMetric(EventType eventType, boolean isDir) {
+	private static void incFoundMetric(final EventType eventType, final boolean isDir) {
 		if (isDir) return;
 		switch (eventType) {
 			case SCAN:
@@ -350,7 +350,7 @@ public class Watcher {
 		}
 	}
 
-	private static void incGoneMetric(boolean isDir) {
+	private static void incGoneMetric(final boolean isDir) {
 		if (isDir) return;
 		FILES_GONE_METRIC.inc();
 	}
